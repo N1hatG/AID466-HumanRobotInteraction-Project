@@ -56,6 +56,8 @@ PROCESSING ──▶ CONFIRM
 REPAIR: TTS "Sorry, which one did you mean?" ──(participant points again; wizard selects target 1–5)──▶ CONFIRM again (same condition)
 EXPLAIN: TTS explanation (t_explain_start = TTS onstart) ──(onend)──▶ DONE → next trial
 ```
+- **Trial cue:** at trial start a ring under the object to ask about shows for 2.5 s (`T.CUE`), so the per-PID random order is enforced. The wizard target is pre-filled with the cued object; the wizard overrides it (1–5) if the participant points elsewhere. *To confirm at the pilot.*
+- **Deictic timing:** gaze (600 ms) and point (800 ms) start together, then hold 1000 ms → EXPLAIN_START − QUERY_END = 3.8 s + TTS start latency. The robot points with the arm on the object's side. `resetPose()` runs after every explanation in every condition (no-op motion when already neutral), so trial length matches.
 - **Target used by the robot** = the wizard's selection (keys 1–5), which is the ground truth. The robot always confirms the correct object, except on scripted **error trials** (if enabled), where it uses an adjacent object.
 - **Perception prediction** is logged at QUERY_END (majority vote over the last 1 s of frames) but does **not** drive the robot in study mode. A `demoMode` flag lets perception drive the robot, for the video.
 - Wizard keys: `SPACE` query end · `1–5` ground-truth target · `Y`/`N` reply · `R` repeat the last utterance · `P` pause · `E` end block. The panel shows the state, the condition, the trial number, the perception guess, and a big warning if the wizard hasn't selected a target.
@@ -75,6 +77,7 @@ EXPLAIN: TTS explanation (t_explain_start = TTS onstart) ──(onend)──▶ 
  "data":{"wizardTarget":"magnet","perceptionGuess":"magnet","perceptionConf":0.82}}
 ```
 Events: SESSION_START, CONSENT, CALIB_POINT, CALIB_DONE, BLOCK_START, QUERY_END, PROCESSING_END, CONFIRM_START, CONFIRM_END, REPLY_YES, REPLY_NO, REPAIR_START, EXPLAIN_START, EXPLAIN_END, TRIAL_END, QUESTIONNAIRE_SUBMIT, BLOCK_END, SESSION_END.
+Also `REPEAT` (wizard `R`). Key data: QUERY_END `{wizardTarget, cued, wizardPressed, errorTrial}` · CONFIRM_START `{robotTarget, wizardTarget}` · REPLY_NO `{during}` · EXPLAIN_START `{object}` · TRIAL_END `{wizardTarget, errorTrial, detected, repairs, aborted}`.
 **Latency (secondary DV):** `EXPLAIN_START.t − QUERY_END.t` per trial (error trials excluded from H2). The log is downloaded automatically at each BLOCK_END and SESSION_END, and also kept in IndexedDB.
 
 ## Questionnaires (in-app, saved in the same log)
