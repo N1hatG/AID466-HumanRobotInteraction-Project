@@ -1,0 +1,32 @@
+# Lecture 8 (Research Methods) → how our project applies it
+
+Source: `Lecture8.pdf` (AIN 455, Özgür Erkent). The instructor grades with these ideas in mind, so the report and slides should use the same vocabulary. Each row says what the lecture asks, what we do, and where it lives.
+
+| Lecture 8 concept | What it means | What we do | Where |
+|---|---|---|---|
+| Robot-centered vs user-centered work | Building capabilities vs understanding people | **Both, coupled.** A system study of the pointing-perception module (robot-centered) plus a user study of confirmation modality (user-centered). | 03-system-design, 04-study-protocol |
+| Exploratory vs confirmatory | Confirmatory = hypotheses spelled out *before* the study, with reasons | **Confirmatory** for H1/H2: hypotheses + analysis fixed in 04-study-protocol and frozen with git tag `prereg-v1` before the first real participant. Error-trial and open-question analyses are labelled **exploratory**. | 04 §Hypotheses, PLAN |
+| Correlation vs causation | Only a manipulated variable with controlled conditions supports causal claims | We manipulate confirmation modality and hold everything else constant: same robot, layout, 2.0 s processing delay, scripted explanations of equal length. That supports causal wording for the manipulated variable only. | 04 §Variables |
+| Qualitative / quantitative / mixed | Numbers for effects, words for meaning | **Mixed:** Godspeed + timings (quantitative) plus a final preference question and an open "why?" comment, thematically coded by 2 team members (qualitative). | 04 §Measures |
+| User study, IV / DV | IV = what we vary; DV = what we measure | IV: confirmation modality (verbal vs deictic), 2 levels. DVs: Godspeed subscales, query→explanation latency, RTLX workload, error-repair time (exploratory). | 04 §Variables |
+| Manipulation check / operationalization | Verify participants perceived the manipulation, or results are uninterpretable | After each block: "How did the robot confirm which object you meant?" (said its name / looked & pointed / didn't notice). Success criterion: ≥ 80 % correct answers. | 04 §Measures |
+| System studies | Technical performance with clear metrics, repeatable | Pointing-target accuracy (correct / total), per-object precision & recall, confusion matrix; pre-study benchmark + in-study logging against wizard ground truth. Answers the instructor's feedback. | 03 §Perception, 04 §System study |
+| Observational / conversation analysis | Turn-taking, repairs, back-channels | Lightweight version: logs mark repairs ("no, the other one") and extra turns. Repair count and time are reported for error trials. No video coding (we don't record video). | 04 §Exploratory |
+| Crowdsourcing | Low control → attention checks | Not used. We run in the lab for control; mentioned in limitations as a way to scale up. | report |
+| Single-subject designs | For rare populations | Not applicable; mention why we use a group within-subjects design. | report |
+| Participants & external validity | University students are "close enough" for broad traits; CS/AI students like robots more | University students. We record field of study and prior robot experience and report them; we prefer non-HRI students (classmates know our hypotheses). Limitation: CS/AI-heavy sample. | 04 §Participants |
+| Sample size, G*Power | Determine N for causal conclusions; rule of thumb 25 per condition | Paired power analysis (d_z): N = 34 for d_z = 0.5; we target N = 24 (MDE d_z ≈ 0.6) because of time, and say so. | 04 §Sample size |
+| Between vs within, counterbalancing | Within reduces noise; counterbalance order | **Within-subjects.** Condition order (AB/BA) × object set (S1/S2) fully counterbalanced → 4 sequences, assigned in rotation by participant ID. Object query order randomized per block. | 04 §Design |
+| Surveys: Likert / semantic differential, open questions | | Godspeed (5-point semantic differential), RTLX (0–100), one open question. | 04 §Measures |
+| Lab vs field; short vs long term; novelty effect | "First 10 minutes of HRI" | A lab, short-term, single dyadic session: say so in limitations (novelty effect, screen-based). | report §Limitations |
+| Social unit (dyad) | | One participant + one robot. | 04 |
+| Choosing a robot | Appearance and capability shape results | A simulated humanoid with a movable head (gaze) and arm (pointing). This is the minimum embodiment the deictic condition needs. We justify the simulation (no robot available; controlled timing). | 03 §Robot |
+| Wizard-of-Oz | Pretend capabilities; must disclose and debrief | Partially autonomous. The wizard marks the end of speech, yes/no answers, and the ground-truth target, so the manipulation is always delivered correctly. Perception runs live and is logged. Disclosed in the debriefing. | 03 §WoZ, 04 §Ethics |
+| Real vs simulated interaction | Video/sim limits generalizability but adds control | Live interaction with an on-screen simulated robot (not a video), which is a middle ground. Limitation stated. | report |
+| Direct vs indirect measures | Self-report bias ("good participant"); combine with reaction times etc. | Direct: Godspeed, RTLX, preference. Indirect: latencies and repair times from logs. Both, as the lecture recommends. | 04 §Measures |
+| Pilot testing | Pilot the study and the measures | 2–3 pilot participants (non-team) before freezing the protocol; pilot data is excluded from analysis. | PLAN |
+| Descriptive statistics first | Means, SDs (or ranges), N, demographics, exclusions with reasons | Table 1 of the report. | 04 §Analysis |
+| NHST limits; report CIs and effect sizes | p alone is not enough; d = (μE − μC)/SD; 0.2 / 0.5 / 0.8 | Every test reports the effect size (d_z, rank-biserial r) + 95 % CI + exact p. Holm correction for the 2 primary tests. | 04 §Analysis |
+| Type I / II errors, power | | Discussed in the sample-size section and in limitations (underpowered for small effects). | 04, report |
+| Replication / open science | OSF, shared code and data | Public GitHub repo (code + anonymized data + analysis scripts) + protocol; optionally upload the prereg to osf.io. The rubric requires "code to replicate". | report |
+| Ethics: consent, deception, debriefing, safety | Consent before research; WoZ needs debriefing | Consent form, the right to withdraw, no video/audio stored, anonymous IDs, a debriefing that discloses the WoZ and the deliberate robot errors. The report states it is a minimal-risk course study (this replaces the proposal's board-approval promise). | 04 §Ethics |
