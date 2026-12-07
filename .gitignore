@@ -6,3 +6,4 @@ data/raw/
 *.mov
 .DS_Store
 data/fake/*.json
+report/*.pdf

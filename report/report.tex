@@ -1,0 +1,90 @@
+% AID466 term project report — build: cd report && tectonic report.tex
+% Every red \R{...} is a placeholder: fill it ONLY from analysis/run_all.py output on data/anonymized (results.md).
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx,xcolor,booktabs,hyperref,amsmath}
+\graphicspath{{figures/}}
+\newcommand{\R}[1]{\textcolor{red}{[#1]}}
+
+\begin{document}
+\title{Deictic Gesture vs.\ Verbal Confirmation for Resolving ``This One'' in Human--Robot Dialogue: A Pilot Study}
+\author{\IEEEauthorblockN{Deniz Güran, Sezai Emre Konuk, Nihat Guliyev}
+\IEEEauthorblockA{AID466 Human--Robot Interaction, Group 5, Hacettepe University}}
+\maketitle
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{graphical_abstract.png}
+\caption{Graphical abstract. After the participant points and asks ``What does this one do?'', the robot confirms the object either verbally (left) or by looking and pointing (right). Bottom: \R{per-participant Godspeed scores and latency}.}
+\end{figure}
+
+\begin{abstract}
+When a person points at an object and asks a robot ``what does this one do?'', the robot must show which object it understood before answering. We compare two confirmation modalities in a within-subjects study with an on-screen humanoid robot: a verbal question (``Do you mean the gear?'') and a deictic gesture (the robot looks and points at the object, then explains). We measure Godspeed Anthropomorphism and Perceived Intelligence, query-to-explanation latency, and the accuracy of a webcam hand-pointing estimator. With \R{N = 5} participants, \R{one-sentence summary of direction and size of effects}. The study is a pilot: it is not powered for confirmatory tests, so we report effect sizes with confidence intervals.
+\end{abstract}
+
+\section{Introduction}
+Deictic references (``this one'', ``that'') are frequent in situated dialogue, and a robot that resolves them wrongly gives a confident answer about the wrong thing. Prior work shows that robot gaze and pointing make interactions feel more human-like~\cite{maniscalco2024,huang2024}, but uses gestures mainly to \emph{direct} the human's attention. We study gesture as a \emph{confirmation backchannel}: the robot shows what it understood. Verbal confirmation is explicit but blocks the dialogue until the person answers; deictic confirmation proceeds unless interrupted.
+
+\textbf{RQ1:} Does confirmation modality change perceived anthropomorphism (H1a) and intelligence (H1b)? We predict higher scores for deictic confirmation. \textbf{RQ2:} Is the exchange more fluid with deictic confirmation (H2: shorter query-to-explanation latency)? \textbf{RQ3 (exploratory):} When the robot picks the wrong object, which modality lets people catch the error?
+
+\section{System}
+The app runs in Chrome without a backend (Vite, TypeScript, three.js). A primitive humanoid with a pan/tilt head (visible eyes) and two arms stands behind a table with 5 objects (two matched sets, plus a practice set). A dialogue state machine runs each trial: after the participant's question, the robot ``thinks'' for exactly 2.0\,s, then confirms. In the \emph{Verbal} condition it asks ``Do you mean the \{object\}?'' in a neutral pose and waits for an answer; in the \emph{Deictic} condition it turns its head (600\,ms) and points (800\,ms) at the object, holds 1\,s, and explains. Everything else (voice, rate, explanations of equal length, idle motion, reset pose) is identical across conditions. A hidden wizard marks the end of the question, the true target and yes/no answers (Wizard-of-Oz), so the manipulation is always delivered correctly. On one trial per block the robot deliberately confirms a neighbouring object (error trial).
+
+\textbf{Perception.} MediaPipe HandLandmarker estimates a pointing point from the index fingertip, extrapolated along the knuckle--tip direction. In calibration the participant points at each of the 5 object positions; afterwards each frame is assigned to the position with the nearest calibration feature (a screen-space affine mapping proved ill-conditioned with webcam pointing). A majority vote over the last second gives the predicted object. It is logged on every trial and evaluated against the wizard's ground truth, but does not drive the robot in the study. No frames are stored.
+
+\textbf{Changes from the proposal.} (1) A browser simulation instead of ROS~2/Gazebo: feasible on our laptops and with exact timing control; the question is about interaction design, not physics. (2) Hand pointing instead of eye-gaze estimation, which is unreliable from a webcam at screen distance. (3) A corrected power analysis (Sec.~\ref{sec:method}). (4) A consent-based minimal-risk procedure instead of an ethics-board approval.
+
+\section{Method}\label{sec:method}
+\textbf{Design.} Within-subjects, one factor (Verbal vs.\ Deictic), two blocks of 5 trials. Condition order $\times$ object set were counterbalanced in 4 sequences assigned by participant ID; trial order was randomised per participant. The protocol, hypotheses and analysis plan were fixed in the repository before data collection (tag \texttt{prereg-v1}); deviations are listed there.
+
+\textbf{Participants.} \R{N = 5} adults (\R{age range}, \R{fields of study}, prior robot experience \R{median}/5), recruited from \R{source}; people who knew the hypotheses were excluded. \R{Exclusions: none / reasons}.
+
+\textbf{Procedure} (\textasciitilde20\,min). Consent; demographics; pointing calibration; 2 practice queries; block 1; questionnaire; block 2; questionnaire; preference; debriefing that disclosed the Wizard-of-Oz control and the deliberate errors.
+
+\textbf{Measures.} Godspeed (5-point semantic differential, 24 items in random order)~\cite{bartneck2009}; Raw NASA-TLX~\cite{hart2006}; a manipulation check (``How did the robot show which object it thought you meant?''); latency from the end of the question to the start of the explanation (normal trials only); preference.
+
+\textbf{Analysis.} Wilcoxon signed-rank tests on per-participant differences (Deictic $-$ Verbal) with matched rank-biserial $r$, mean difference with a 95\,\% bootstrap CI and $d_z$; Holm correction for H1a/H1b; H2 on log-latency. \textbf{Power:} detecting $d_z = 0.5$ at 80\,\% power needs $N = 34$. With $N = 5$ the smallest possible exact two-sided Wilcoxon $p$ is .0625 and power for $d_z = 0.8$ is .28, so we treat all tests as descriptive.
+
+\textbf{Ethics.} Minimal-risk course study; written informed consent, Wizard-of-Oz debriefing, no audio/video recorded, anonymous IDs.
+
+\section{Results}
+The manipulation check was answered correctly in \R{x/10} blocks. Table~\ref{tab:desc} gives descriptives and Fig.~\ref{fig:primary} the per-participant data.
+
+\begin{table}[h]\centering\small
+\caption{Per-participant means (SD); $\alpha$ = Cronbach's alpha.}\label{tab:desc}
+\begin{tabular}{lcc}\toprule
+Measure & Verbal & Deictic\\\midrule
+Anthropomorphism (1--5) & \R{} & \R{}\\
+Perceived Intelligence (1--5) & \R{} & \R{}\\
+Likeability (1--5) & \R{} & \R{}\\
+RTLX (0--100) & \R{} & \R{}\\
+Latency (s) & \R{} & \R{}\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{figure}[h]\centering
+\IfFileExists{figures/primary.png}{\includegraphics[width=\linewidth]{primary.png}}{\R{primary.png from run\_all.py}}
+\caption{Anthropomorphism and Perceived Intelligence per participant (grey) and mean (blue); latency per condition.}\label{fig:primary}
+\end{figure}
+
+\textbf{H1a} Anthropomorphism: $\Delta = \R{}$ [95\,\% CI \R{}], $W = \R{}$, $p_{\text{Holm}} = \R{}$, $r = \R{}$, $d_z = \R{}$. \textbf{H1b} Perceived Intelligence: $\Delta = \R{}$ [\R{}], $p_{\text{Holm}} = \R{}$, $r = \R{}$, $d_z = \R{}$. \textbf{H2} Latency: $\Delta = \R{}$\,s [\R{}], \R{test}, $d_z = \R{}$.
+
+\textbf{Exploratory.} Preference: \R{k/N} preferred look \& point. Error trials: \R{x/5} detected in Verbal vs.\ \R{y/5} in Deictic (median detection time \R{}\,s vs.\ \R{}\,s). \R{1--2 recurring themes from the ``why?'' answers}.
+
+\textbf{Pointing accuracy.} In a benchmark with \R{3} people $\times$ 50 points, accuracy was \R{}\,\% (no prediction on \R{}\,\%); in the study it was \R{}\,\% of trials with a prediction; median calibration accuracy \R{}\,\%. \R{Most confused pair: neighbouring objects X/Y}.
+
+\section{Discussion and Limitations}
+\R{Interpret the direction and size of the effects, not $p$}. The design trade-off is clear: verbal confirmation adds a conversational turn and blocks until the person answers, but every error is surfaced; deictic confirmation is faster by design but relies on the person interrupting, \R{which N/5 did on error trials}. This suggests \R{design guideline, e.g. gesture by default, verbal when perception confidence is low}.
+
+\textbf{Limitations.} (1) $N = 5$: a pilot, underpowered for anything but large effects; results are inconclusive, not evidence of no effect. (2) A student sample, \R{mostly CS/AI}, who tend to rate robots positively. (3) A screen-based simulated robot in a single short session (novelty effect). (4) The wizard's key-press reaction time enters only the Verbal latency. (5) H2 partly follows from the design (one extra turn in Verbal). (6) Order is not fully balanced with 5 people.
+
+\section*{Contributions}
+\R{Finalise with the team.} \textbf{Sezai Emre Konuk}: dialogue state machine, wizard panel, logging, questionnaires, perception and calibration, analysis, report. \textbf{Deniz Güran}: \R{recruitment, benchmark sessions, sessions run}. \textbf{Nihat Guliyev}: \R{scene and robot review, demo video, slides}. All: ran sessions (\R{who ran which roles}).
+
+\section*{Links}
+Code, anonymised data and protocol: \url{https://github.com/sezaiemrekonuk/AID466-HumanRobotInteraction-Project} (\R{make public}). Video: \R{URL}. Presentation: \R{URL}.
+
+\begin{thebibliography}{5}\footnotesize
+\bibitem{maniscalco2024} U.~Maniscalco, A.~Minutolo, P.~Storniolo, M.~Esposito, ``Towards a more anthropomorphic interaction with robots in museum settings: An experimental study,'' \emph{Robotics and Autonomous Systems}, 171:104561, 2024.
+\bibitem{huang2024} A.~Huang, A.~Ranucci, A.~Stogsdill, et al., ``(Gestures vaguely): The effects of robots' use of abstract pointing gestures in large-scale environments,'' in \emph{Proc. ACM/IEEE HRI}, 2024, pp.~293--302.
+\bibitem{bartneck2009} C.~Bartneck, D.~Kulić, E.~Croft, S.~Zoghbi, ``Measurement instruments for the anthropomorphism, animacy, likeability, perceived intelligence, and perceived safety of robots,'' \emph{Int. J. Social Robotics}, 1(1):71--81, 2009.
+\bibitem{hart2006} S.~G.~Hart, ``NASA-Task Load Index (NASA-TLX); 20 years later,'' in \emph{Proc. HFES Annual Meeting}, 50(9):904--908, 2006.
+\end{thebibliography}
+\end{document}
