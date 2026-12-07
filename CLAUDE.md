@@ -25,7 +25,7 @@ AID466/
 ├── CLAUDE.md PLAN.md PROMPTS.md README.md
 ├── docs/            (design + protocol + methods; edit these when decisions change)
 ├── app/             Vite + TypeScript + three.js + @mediapipe/tasks-vision (participant view + wizard panel)
-├── analysis/        Python 3.11 (pandas, scipy, pingouin, matplotlib); scripts run end-to-end on data/
+├── analysis/        Python 3.11+ (pandas, scipy, matplotlib); scripts run end-to-end on data/
 ├── data/
 │   ├── raw/         real session logs (gitignored, private)
 │   ├── anonymized/  cleaned real data (can be public)
@@ -49,7 +49,7 @@ python analysis/run_all.py --data data/fake --out /tmp/fake-check        # test 
 - **Conditions must differ only in the confirmation modality.** Same delay (2.0 s), same voice, same animations otherwise, same explanation lengths. In Verbal, the robot must *not* glance at the object.
 - **Privacy:** never store webcam frames or audio. Participant IDs only (P01…). No names in logs or the repo.
 - Use the timing definitions and event names from `03-system-design.md`, so the analysis scripts and the app agree.
-- The app must run on a normal laptop in Chrome with no backend (BroadcastChannel between the two windows; logs auto-download + IndexedDB backup).
+- The app must run on a normal laptop in Chrome with no backend (BroadcastChannel between the two windows; logs auto-download + localStorage backup).
 - Keep the report at ≤ 3 pages. Required items: graphical abstract, code link, video link, presentation link, who-did-what.
 - When a step needs a human (running sessions, recording video, uploading to HADİ, messaging people), give Sezai a short checklist instead of guessing.
 - Commit after each finished task with a clear message. Tick the PLAN.md checkboxes.

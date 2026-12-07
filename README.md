@@ -13,10 +13,15 @@ cd app && npm install && npm run dev
 - Participant view: http://localhost:5173/ (fullscreen on the participant's screen)
 - Wizard panel: http://localhost:5173/wizard.html (separate **window** on a second monitor; same Chrome profile)
 - Tests: `npm test`
+- URL flags: `?demo=1` perception drives the robot and keys work in the participant window (video) · `?bench=1` pointing benchmark · `?cursor=1` show the pointing cursor · `?debug=1` robot animation keys · `?k=1.5` pointing extrapolation
+- Session scripts and wizard keys: `materials/scripts.md`
 
-## Run the analysis (Python 3.11)
+## Run the analysis (Python 3.11+)
 ```bash
-cd analysis && python3.11 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python3.12 -m venv analysis/.venv && source analysis/.venv/bin/activate && pip install -r analysis/requirements.txt
+python analysis/fake.py --n 5                                            # synthetic FAKE_ logs (testing only)
+python analysis/prep.py                                                  # check + anonymize data/raw → data/anonymized
+python analysis/power.py                                                 # sample-size table
 python analysis/run_all.py --data data/fake --out /tmp/fake-check        # pipeline check on synthetic data
 python analysis/run_all.py --data data/anonymized --out report/figures   # real results
 ```

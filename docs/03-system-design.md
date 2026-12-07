@@ -28,10 +28,10 @@ app/  (Vite + TS, served on localhost)
     ├── perception/   MediaPipe HandLandmarker → pointing ray → screen point (calibrated) → raycast → object + confidence
     ├── dialogue/     state machine per trial; condition logic; fixed 2.0 s processing delay; TTS (fixed voice, rate)
     ├── study/        session config (participant ID → sequence), trial lists, questionnaire pages, consent/debrief screens
-    ├── log/          event logger → IndexedDB + JSON/CSV download (per block + end of session)
+    ├── main.ts       session flow + event logger → JSON download (per block + end of session) + localStorage backup
     └── bus.ts        BroadcastChannel between participant view and wizard panel
-analysis/  (Python 3.11: pandas, scipy, pingouin, matplotlib)
-├── load.py  metrics.py  stats.py  figures.py  benchmark.py
+analysis/  (Python 3.11+: pandas, scipy, matplotlib)
+├── run_all.py (load → metrics → tests → figures → results.md, incl. benchmark)  prep.py (check + anonymize)  power.py  fake.py
 data/      raw/ (gitignored until anonymized) · anonymized/ · fake/ (synthetic, ONLY for testing scripts)
 ```
 
@@ -78,7 +78,7 @@ EXPLAIN: TTS explanation (t_explain_start = TTS onstart) ──(onend)──▶ 
 ```
 Events: SESSION_START, CONSENT, CALIB_POINT, CALIB_DONE, BLOCK_START, QUERY_END, PROCESSING_END, CONFIRM_START, CONFIRM_END, REPLY_YES, REPLY_NO, REPAIR_START, EXPLAIN_START, EXPLAIN_END, TRIAL_END, QUESTIONNAIRE_SUBMIT, BLOCK_END, SESSION_END.
 Also `REPEAT` (wizard `R`). Key data: QUERY_END `{wizardTarget, cued, wizardPressed, errorTrial}` · CONFIRM_START `{robotTarget, wizardTarget}` · REPLY_NO `{during}` · EXPLAIN_START `{object}` · TRIAL_END `{wizardTarget, errorTrial, detected, repairs, aborted}`.
-**Latency (secondary DV):** `EXPLAIN_START.t − QUERY_END.t` per trial (error trials excluded from H2). The log is downloaded automatically at each BLOCK_END and SESSION_END, and also kept in IndexedDB.
+**Latency (secondary DV):** `EXPLAIN_START.t − QUERY_END.t` per trial (error trials excluded from H2). The log is downloaded automatically at each BLOCK_END and SESSION_END, and also kept in localStorage (wizard panel → "Download all log backups"). `TTS_START`/`TTS_END` mark every utterance; `BENCH {target, guess, conf}` is the benchmark mode (`?bench=1`).
 
 ## Questionnaires (in-app, saved in the same log)
 Godspeed (all 5 subscales, 24 items, 5-point semantic differential, randomized item order) + Raw NASA-TLX (6 items, 0–100) + manipulation check, after each block. At the end: preference (Verbal / Deictic / No preference) + open "Why?" + demographics (age range, gender optional, field of study, prior robot experience 1–5). Full item list in 04-study-protocol.md.

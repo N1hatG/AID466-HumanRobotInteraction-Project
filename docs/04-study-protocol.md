@@ -42,7 +42,7 @@
 | Possible confound | Wizard reaction time (Verbal "yes" keypress) | Included only in Verbal latency | Pilot estimate; stated as a limitation |
 
 ## Participants
-- **Target N = 24** (6 per sequence); **minimum N = 16**.
+- **Target N = 24** (6 per sequence); **minimum N = 16**. *Revised 7 Dec: realistic N = 5 before the deadline — see Deviations.*
 - Inclusion: ≥ 18, fluent in English (study language), normal or corrected vision, can point with either hand.
 - Exclusion before participation: people who have read our proposal or know the hypotheses (AID466 classmates in our team's circle). Prefer students outside the HRI course.
 - Recruitment: personal and department channels (e.g. the Hacettepe CS/AI WhatsApp community), in-person after lectures. Compensation: none (or snacks). Record field of study: Lecture 8 warns that CS/AI students are more positive toward robots.
@@ -105,3 +105,5 @@ Wizard script: press SPACE the instant the participant's question ends; select t
 
 ## Deviations log
 _(date — change — reason)_
+- 2026-12-07 — Sample reduced to **N = 5** (P01–P05; sequences AB-S1, BA-S1, AB-S2, BA-S2, AB-S1) — 6 days left before submission. Consequences, stated in the report: the smallest exact two-sided Wilcoxon p at N = 5 is .0625, so H1a/H1b/H2 **cannot reach significance**; power for d_z = 0.8 is .28 (`analysis/power.py`). Results are reported as a **pilot / feasibility study**: descriptives, effect sizes (r_rb, d_z) with bootstrap CIs, no confirmatory claims. Order is not fully balanced (AB-S1 twice).
+- 2026-12-07 — Pilot and `prereg-v1` tag merged with the first session day: run 1 non-team pilot, fix only blocking bugs, then tag before P01.
