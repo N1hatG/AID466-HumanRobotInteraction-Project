@@ -65,9 +65,9 @@ EXPLAIN: TTS explanation (t_explain_start = TTS onstart) ──(onend)──▶ 
 ## Perception (answers "did you check the success rate?")
 1. MediaPipe **HandLandmarker** (`@mediapipe/tasks-vision`, runs in the browser, GPU delegate), 30 fps, frames never stored.
 2. Pointing feature = index fingertip (landmark 8), with the MCP (5) → TIP (8) direction extrapolated by k × length (k tuned in the pilot).
-3. **Calibration** (in familiarization): 5 on-screen dots. The participant points at each for 2 s, and we fit an affine map (least squares) from the image feature to screen coordinates. Store the residual error as a quality metric.
-4. Screen point → three.js raycaster → object hit, or the nearest object centre within R px; confidence = vote share.
-5. **Metrics:** accuracy vs wizard ground truth; per-object precision/recall; confusion matrix; accuracy by object position (edges vs centre); median calibration residual. **Pre-study benchmark:** ≥ 3 people × 5 targets × 10 points each, at the study distance and lighting.
+3. **Calibration** (before practice): a ring appears under 5 markers at the study's object slots; the participant points at each for ~2 s. The mean feature per slot is stored (centroid). *Changed 7 Dec:* a screen-space affine map was ill-conditioned with webcam pointing (features nearly collinear → the cursor slid along a diagonal), so we classify directly.
+4. Each frame → the slot whose centroid is nearest (per-participant nearest-centroid classifier). Quality metric: calibration training accuracy (`calibAcc`). Prediction at QUERY_END = majority vote over the last 1 s; confidence = vote share.
+5. **Metrics:** accuracy vs wizard ground truth; per-object precision/recall; confusion matrix; accuracy by object position (edges vs centre); median calibration accuracy. **Pre-study benchmark:** ≥ 3 people × 5 targets × 10 points each, at the study distance and lighting.
 6. Fallback: if accuracy is < 60 % in the pilot, keep it as logged-only (it already is) and say so honestly. The study does not depend on it, which is exactly why the WoZ ground truth exists.
 
 ## Event log schema (one JSON object per event)

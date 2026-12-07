@@ -41,7 +41,7 @@ def tables(sessions):
             if e['event'] == 'QUESTIONNAIRE_SUBMIT' and d.get('form') in ('demographics', 'final'):
                 p.update({k: v for k, v in d.items() if k != 'form'})
             if e['event'] == 'CALIB_DONE':
-                p['calibPx'] = d.get('residualPx')
+                p['calibAcc'] = d.get('calibAcc')
         persons.append(p)
         study = df[df.block > 0]
         for (b, t), g in study[study.trial > 0].groupby(['block', 'trial']):
@@ -136,8 +136,8 @@ def main(data, out):
     for col in ['age', 'gender', 'robotExp']:
         if col in P:
             md.append(f'- {col}: {P[P.pid.isin(keep)][col].value_counts().to_dict()}')
-    if 'calibPx' in P:
-        md.append(f"- Calibration residual (px): median {pd.to_numeric(P.calibPx, errors='coerce').median():.0f}")
+    if 'calibAcc' in P:
+        md.append(f"- Calibration training accuracy: median {pd.to_numeric(P.calibAcc, errors='coerce').median():.0%}")
     md.append(f"- Manipulation check correct: {B.manipOK.mean():.0%} of blocks")
     if n < 6:
         md += ['', f'> **Power note:** with N = {n}, the smallest possible exact two-sided Wilcoxon p is {2 / 2 ** max(n, 1):.4f}, '

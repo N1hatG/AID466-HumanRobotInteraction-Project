@@ -37,7 +37,7 @@ def main():
         flags = [w for w, bad in [('INCOMPLETE', 'SESSION_END' not in names), ('missing trials', trials != Counter({1: 5, 2: 5})),
                                   (f'{aborted} aborted', aborted > 0), ('no camera', calib.get('skipped'))] if bad]
         print(f"{pid} {ev[0]['seq']}: trials {dict(trials)}, questionnaires {names.count('QUESTIONNAIRE_SUBMIT')}, "
-              f"calib {calib.get('residualPx')} px  {' | '.join(flags) or 'OK'}")
+              f"calib acc {calib.get('calibAcc')}  {' | '.join(flags) or 'OK'}")
     with open(RAW / 'open_text.csv', 'w', newline='') as f:
         w = csv.DictWriter(f, ['pid', 'field', 'text'])
         w.writeheader()
