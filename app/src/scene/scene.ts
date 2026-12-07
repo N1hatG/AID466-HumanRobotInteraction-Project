@@ -197,6 +197,13 @@ export function createScene(canvas: HTMLCanvasElement) {
     return best
   }
 
+  /** Screen position (CSS px) of object i's centre, for the pointing cursor. */
+  function screenOf(i: number): [number, number] | null {
+    if (!objects.children[i]) return null
+    const p = targetPoint(i).project(camera)
+    return [((p.x + 1) / 2) * canvas.clientWidth, ((1 - p.y) / 2) * canvas.clientHeight]
+  }
+
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight
     renderer.setSize(w, h, false)
@@ -210,6 +217,6 @@ export function createScene(canvas: HTMLCanvasElement) {
     renderer.render(scene, camera)
   })
 
-  return { robot, setObjects, targetPoint, cue, pick, names: () => names }
+  return { robot, setObjects, targetPoint, cue, pick, screenOf, names: () => names }
 }
 export type World = ReturnType<typeof createScene>

@@ -1,14 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fitAffine, vote, type P } from './fit.ts'
+import { mean, nearest, vote } from './fit.ts'
 
-test('fitAffine recovers a known affine map', () => {
-  const f = ([x, y]: P): P => [1200 * x - 80 * y + 30, 40 * x + 900 * y - 10]
-  const src: P[] = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]]
-  const { map, residual } = fitAffine(src, src.map(f))
-  assert.ok(residual < 1e-6)
-  const [x, y] = map([0.3, 0.6])
-  assert.ok(Math.abs(x - f([0.3, 0.6])[0]) < 1e-6 && Math.abs(y - f([0.3, 0.6])[1]) < 1e-6)
+test('nearest: closest calibration centroid, null without data', () => {
+  const c = [mean([[0.1, 0.5], [0.3, 0.5]]), [0.5, 0.5], [0.8, 0.4]] as [number, number][]
+  assert.deepEqual(c[0], [0.2, 0.5])
+  assert.equal(nearest(c, [0.25, 0.6]), 0)
+  assert.equal(nearest(c, [0.75, 0.45]), 2)
+  assert.equal(nearest(null, [0.5, 0.5]), null)
+  assert.equal(nearest(c, null), null)
 })
 
 test('vote: majority + share, nulls count against confidence', () => {

@@ -19,6 +19,7 @@ export const SETS = {
   S1: ['gear', 'pulley', 'spring', 'lever', 'valve'],
   S2: ['battery', 'magnet', 'lens', 'bulb', 'compass'],
   P: ['cube', 'ball'],
+  C: ['ball', 'ball', 'ball', 'ball', 'ball'], // calibration markers at the 5 study slots
 } as const
 export type SetName = keyof typeof SETS
 export type Condition = 'verbal' | 'deictic' | 'practice'

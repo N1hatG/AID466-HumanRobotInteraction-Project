@@ -61,7 +61,7 @@ function say(text: string, onStart?: () => void) {
 
 const perceptionData = () => {
   const g = perception.guess()
-  return { perceptionGuess: g.guess === null ? null : world.names()[g.guess], perceptionConf: +g.conf.toFixed(2) }
+  return { perceptionGuess: g.guess === null ? null : world.names()[g.guess] ?? null, perceptionConf: +g.conf.toFixed(2) }
 }
 const fx: Fx = {
   log: (ev, d = {}) => log(ev, ev === 'QUERY_END' ? { ...d, ...perceptionData() } : d),
@@ -139,13 +139,15 @@ async function run() {
   }
 
   screen = 'calibration'
-  const cam = await perception.start(world.pick, DEMO || BENCH || q.has('cursor') ? cursor : undefined)
-  let residualPx: number | null = null
+  const cam = await perception.start(DEMO || BENCH || q.has('cursor') ? cursor : undefined, world.screenOf)
+  let calibAcc: number | null = null
   if (cam) {
-    await info(ui, `<h1>Calibration</h1><p>A red dot will appear in 5 places. <b>Point at it with your index finger</b> and hold still until it moves.</p>`)
-    residualPx = await perception.calibrate(document.body, log)
+    world.setObjects('C')
+    await info(ui, `<h1>Calibration</h1><p>A yellow ring will appear under each ball in turn. <b>Point at the ball with the ring</b> using your index finger, the way you would point at an object, and hold until the ring moves.</p>`)
+    calibAcc = await perception.calibrate(5, i => world.cue(i, T.CUE), log)
+    world.setObjects(null)
   }
-  log('CALIB_DONE', { residualPx, skipped: !cam })
+  log('CALIB_DONE', { calibAcc, skipped: !cam })
 
   if (BENCH) return bench()
 
@@ -181,7 +183,7 @@ async function bench() {
       world.cue(i, T.CUE)
       await sleep(T.CUE)
       const g = perception.guess()
-      log('BENCH', { target: world.names()[i], guess: g.guess === null ? null : world.names()[g.guess], conf: +g.conf.toFixed(2) })
+      log('BENCH', { target: world.names()[i], guess: g.guess === null ? null : world.names()[g.guess] ?? null, conf: +g.conf.toFixed(2) })
       await sleep(400)
     }
   log('SESSION_END')

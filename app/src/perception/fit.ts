@@ -1,30 +1,17 @@
-// Least-squares affine map image feature (fx, fy) → screen (sx, sy) (docs/03 §Perception 3).
+// Per-participant pointing classifier (docs/03 §Perception 3): nearest calibration centroid.
 export type P = [number, number]
-export type Affine = (p: P) => P
 
-export function fitAffine(src: P[], dst: P[]): { map: Affine; residual: number } {
-  // normal equations: (XᵀX) a = Xᵀy with X rows [fx, fy, 1], solved per output axis
-  const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
-  const bx = [0, 0, 0], by = [0, 0, 0]
-  src.forEach(([x, y], k) => {
-    const r = [x, y, 1]
-    for (let i = 0; i < 3; i++) {
-      for (let j = 0; j < 3; j++) M[i][j] += r[i] * r[j]
-      bx[i] += r[i] * dst[k][0]
-      by[i] += r[i] * dst[k][1]
-    }
+/** Index of the nearest centroid, or null when there is no feature or no calibration. */
+export function nearest(centroids: P[] | null, f: P | null): number | null {
+  if (!centroids?.length || !f) return null
+  let best = 0
+  centroids.forEach((c, i) => {
+    if (Math.hypot(c[0] - f[0], c[1] - f[1]) < Math.hypot(centroids[best][0] - f[0], centroids[best][1] - f[1])) best = i
   })
-  const det = (m: number[][]) =>
-    m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
-  const D = det(M)
-  if (Math.abs(D) < 1e-12) throw new Error('calibration points are degenerate')
-  // Cramer's rule
-  const solve = (b: number[]) => [0, 1, 2].map(c => det(M.map((row, i) => row.map((v, j) => (j === c ? b[i] : v)))) / D)
-  const ax = solve(bx), ay = solve(by)
-  const map: Affine = ([x, y]) => [ax[0] * x + ax[1] * y + ax[2], ay[0] * x + ay[1] * y + ay[2]]
-  const residual = src.reduce((s, p, k) => s + Math.hypot(map(p)[0] - dst[k][0], map(p)[1] - dst[k][1]), 0) / src.length
-  return { map, residual }
+  return best
 }
+
+export const mean = (ps: P[]): P => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length]
 
 /** Majority vote over recent picks; conf = vote share. */
 export function vote(picks: (number | null)[]): { guess: number | null; conf: number } {
