@@ -1,0 +1,32 @@
+# Session scripts (experimenter + wizard)
+
+## Setup (before each participant, 5 min)
+- Same laptop, same webcam position, same room lighting, sound on at a fixed volume.
+- `cd app && npm run dev`. In **Chrome**: window 1 = `http://localhost:5173/` (participant, fullscreen with F11, on the participant screen); window 2 = `http://localhost:5173/wizard.html` (wizard, out of the participant's view). Both windows in the same Chrome profile.
+- Wizard panel must say a PID / "start" screen (not "not connected").
+- Chrome must allow the camera for localhost and automatic downloads (first download asks once: allow).
+- Next free PID from the session sheet (P01, P02, …, never reuse).
+
+## Experimenter (reads aloud)
+1. "Thanks for coming. You'll talk to a robot on this screen about some objects on a table. Please read this consent sheet and sign if you agree." → signed sheet, write the PID on it.
+2. Type the PID, click **Begin**. Let the participant fill the consent + "about you" screens.
+3. "Now we calibrate the camera. Point at the red dot with your index finger until it moves." (sit at the marked distance, pointing hand clearly visible)
+4. "Now a short practice. When a yellow ring shows an object, point at it and ask the robot about it, for example: *What does this one do?* Then wait for the robot."
+5. Before each block: "Same task with this robot. If it asks you something, answer out loud."
+6. Questionnaires: "Please rate your impression of the robot you just talked to. There are no right answers."
+7. At the end, read `debrief.md`. Answer questions. Thank them.
+8. After the participant leaves: check that `P??_session.json` is in Downloads → move to `data/raw/`. If it is missing, use **Download all log backups** in the wizard panel.
+
+## Wizard (hidden, same person for every session if possible)
+| Key | When |
+|---|---|
+| `1`–`5` | As soon as you see which object they point at (before Space if possible). Pre-filled with the ringed object; press only if they point elsewhere. The red warning reminds you. |
+| `Space` | The instant their question ends. |
+| `Y` | Verbal robot asked "Do you mean…?" → the instant they start answering yes. |
+| `N` | They say no / object ("no, the other one") — in verbal while it waits, in deictic while it points or explains. Then, when they point again, press `1`–`5` (or Space if the target is already right). |
+| `R` | They didn't hear the robot's question → repeat it. |
+| `E` | Emergency: end the block (technical failure). |
+Never press keys while the robot is speaking unless the participant objects. Stay silent and out of sight.
+
+## Roles (3 people)
+Experimenter (talks to participant) · Wizard (keys) · Tech monitor (watches the wizard panel, notes problems with time + PID in the session sheet).
