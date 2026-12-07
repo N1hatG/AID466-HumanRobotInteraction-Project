@@ -1,0 +1,252 @@
+"""All pre-registered analyses (docs/04 §Analysis plan) → results.md + figures.
+
+python analysis/run_all.py --data data/anonymized --out report/figures
+python analysis/run_all.py --data data/fake --out /tmp/fake-check     # pipeline test only
+"""
+import argparse, json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy import stats
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+SUB = {'ANT': 'Anthropomorphism', 'ANI': 'Animacy', 'LIK': 'Likeability', 'INT': 'Perceived Intelligence', 'SAF': 'Perceived Safety'}
+MANIP = {'verbal': "It said the object's name", 'deictic': 'It looked and pointed at it'}
+rng = np.random.default_rng(466)
+
+
+def load(folder):
+    """One event list per participant: the file with the most events wins (block files are prefixes of the session file)."""
+    best = {}
+    for f in sorted(Path(folder).glob('*.json')):
+        if f.name.endswith('_bench.json'):
+            continue
+        ev = json.loads(f.read_text())
+        if ev and len(ev) > len(best.get(ev[0]['pid'], [])):
+            best[ev[0]['pid']] = ev
+    return best
+
+
+def tables(sessions):
+    trials, blocks, persons = [], [], []
+    for pid, ev in sessions.items():
+        df = pd.DataFrame(ev)
+        seq = df.seq.iloc[0]
+        p = {'pid': pid, 'seq': seq, 'order': seq[:2], 'complete': (df.event == 'SESSION_END').any()}
+        for e in ev:
+            d = e['data']
+            if e['event'] == 'QUESTIONNAIRE_SUBMIT' and d.get('form') in ('demographics', 'final'):
+                p.update({k: v for k, v in d.items() if k != 'form'})
+            if e['event'] == 'CALIB_DONE':
+                p['calibPx'] = d.get('residualPx')
+        persons.append(p)
+        study = df[df.block > 0]
+        for (b, t), g in study[study.trial > 0].groupby(['block', 'trial']):
+            ev_t = list(g.event)
+            q = g[g.event == 'QUERY_END'].iloc[0]
+            end = g[g.event == 'TRIAL_END'].data.iloc[0] if 'TRIAL_END' in ev_t else {'aborted': True}
+            ex = g[g.event == 'EXPLAIN_START'].t
+            conf = g[g.event == 'CONFIRM_START'].t
+            no = g[g.event == 'REPLY_NO'].t
+            trials.append({'pid': pid, 'block': b, 'trial': t, 'condition': g.condition.iloc[0],
+                           'target': q.data['wizardTarget'], 'error': q.data['errorTrial'],
+                           'guess': q.data.get('perceptionGuess'), 'conf': q.data.get('perceptionConf'),
+                           'latency': (ex.iloc[0] - q.t) / 1000 if len(ex) else np.nan,
+                           'detected': end.get('detected'), 'aborted': end.get('aborted', False),
+                           'detectRT': (no.iloc[0] - conf.iloc[0]) / 1000 if len(no) and len(conf) else np.nan})
+        for e in ev:
+            if e['event'] == 'QUESTIONNAIRE_SUBMIT' and e['data'].get('form') == 'block':
+                d = e['data']
+                row = {'pid': pid, 'block': e['block'], 'condition': e['condition'], 'manipOK': d.get('manip') == MANIP[e['condition']]}
+                for s in SUB:
+                    row.update({k: float(v) for k, v in d.items() if k.startswith(s)})
+                    row[s] = np.mean([float(v) for k, v in d.items() if k.startswith(s)])
+                row['RTLX'] = np.mean([float(v) for k, v in d.items() if k.startswith('TLX_')])
+                blocks.append(row)
+    return pd.DataFrame(trials), pd.DataFrame(blocks), pd.DataFrame(persons)
+
+
+def alpha(items):
+    items = items.dropna()
+    k = items.shape[1]
+    if len(items) < 2 or k < 2:
+        return np.nan
+    return k / (k - 1) * (1 - items.var(ddof=1).sum() / items.sum(axis=1).var(ddof=1))
+
+
+def paired(x, y):
+    """Deictic (x) vs verbal (y): Wilcoxon, rank-biserial r, mean diff + 95% bootstrap CI, d_z."""
+    d = (x - y).dropna()
+    n = len(d)
+    out = {'n': n, 'mean_diff': d.mean(), 'd_z': d.mean() / d.std(ddof=1) if n > 1 and d.std(ddof=1) > 0 else np.nan}
+    boots = [rng.choice(d, n).mean() for _ in range(5000)] if n else [np.nan]
+    out['ci'] = (np.percentile(boots, 2.5), np.percentile(boots, 97.5))
+    nz = d[d != 0]
+    if len(nz):
+        ranks = stats.rankdata(nz.abs())
+        wp, wm = ranks[nz > 0].sum(), ranks[nz < 0].sum()
+        out['r_rb'] = (wp - wm) / (wp + wm)
+        w = stats.wilcoxon(d, zero_method='wilcox')
+        out['W'], out['p'] = w.statistic, w.pvalue
+    else:
+        out.update(r_rb=np.nan, W=np.nan, p=np.nan)
+    return out
+
+
+def holm(ps):
+    order = np.argsort(ps)
+    adj, m, run = np.empty(len(ps)), len(ps), 0
+    for rank, i in enumerate(order):
+        run = max(run, min(1, (m - rank) * ps[i]))
+        adj[i] = run
+    return adj
+
+
+def fmt(r):
+    return (f"n = {r['n']}, Δ = {r['mean_diff']:.2f} [95% CI {r['ci'][0]:.2f}, {r['ci'][1]:.2f}], "
+            f"W = {r['W']}, p = {r['p']:.3f}, r_rb = {r['r_rb']:.2f}, d_z = {r['d_z']:.2f}")
+
+
+def main(data, out):
+    out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    sessions = load(data)
+    T, B, P = tables(sessions)
+    md = [f'# Results ({data})', '']
+    if 'fake' in str(data).lower():
+        md += ['> **SYNTHETIC DATA — pipeline test only. Do not report these numbers.**', '']
+
+    # exclusions (pre-registered)
+    excl = {}
+    for pid, g in B.groupby('pid'):
+        if not g.manipOK.any():
+            excl[pid] = 'manipulation check wrong in both blocks'
+    for (pid, b), g in T.groupby(['pid', 'block']):
+        if g.aborted.sum() > 2:
+            excl[pid] = f'>2 aborted trials in block {b}'
+    for pid in P[~P.complete].pid:
+        excl.setdefault(pid, 'incomplete session')
+    keep = [p for p in P.pid if p not in excl]
+    T, B = T[T.pid.isin(keep)], B[B.pid.isin(keep)]
+    n = len(keep)
+    md += ['## Sample', f'- Sessions loaded: {len(P)}; excluded: {len(excl)} {excl or ""}; analysed N = **{n}**',
+           f"- Sequences: {P[P.pid.isin(keep)].seq.value_counts().to_dict()}"]
+    for col in ['age', 'gender', 'robotExp']:
+        if col in P:
+            md.append(f'- {col}: {P[P.pid.isin(keep)][col].value_counts().to_dict()}')
+    if 'calibPx' in P:
+        md.append(f"- Calibration residual (px): median {pd.to_numeric(P.calibPx, errors='coerce').median():.0f}")
+    md.append(f"- Manipulation check correct: {B.manipOK.mean():.0%} of blocks")
+    if n < 6:
+        md += ['', f'> **Power note:** with N = {n}, the smallest possible exact two-sided Wilcoxon p is {2 / 2 ** max(n, 1):.4f}, '
+               'so p < .05 is impossible. Treat all tests as descriptive; report effect sizes and CIs.']
+
+    # descriptives
+    lat = T[~T.error & ~T.aborted.astype(bool)].groupby(['pid', 'condition']).latency.mean().unstack()
+    W = B.pivot_table(index='pid', columns='condition', values=list(SUB) + ['RTLX'])
+    md += ['', '## Descriptives (per-participant means)', '', '| Measure | Verbal M (SD) | Deictic M (SD) | Verbal α | Deictic α |', '|---|---|---|---|---|']
+    for s, name in list(SUB.items()) + [('RTLX', 'RTLX (0–100)')]:
+        a = {c: alpha(B[B.condition == c].filter(regex=f'^{s}\\d')) if s in SUB else np.nan for c in ('verbal', 'deictic')}
+        v, d = W[s].get('verbal', pd.Series(dtype=float)), W[s].get('deictic', pd.Series(dtype=float))
+        md.append(f'| {name} | {v.mean():.2f} ({v.std():.2f}) | {d.mean():.2f} ({d.std():.2f}) | {a["verbal"]:.2f} | {a["deictic"]:.2f} |')
+    md.append(f"| Latency (s) | {lat.verbal.mean():.2f} ({lat.verbal.std():.2f}) | {lat.deictic.mean():.2f} ({lat.deictic.std():.2f}) | | |")
+
+    # H1a / H1b with Holm
+    h1 = {s: paired(W[s].deictic, W[s].verbal) for s in ('ANT', 'INT')}
+    adj = holm(np.array([h1['ANT']['p'], h1['INT']['p']]))
+    md += ['', '## Confirmatory tests (Deictic − Verbal)',
+           f"- **H1a Anthropomorphism:** {fmt(h1['ANT'])}, Holm p = {adj[0]:.3f}",
+           f"- **H1b Perceived Intelligence:** {fmt(h1['INT'])}, Holm p = {adj[1]:.3f}"]
+    # H2 on log latency
+    ld = (np.log(lat.deictic) - np.log(lat.verbal)).dropna()
+    normal = len(ld) >= 3 and stats.shapiro(ld).pvalue > .05
+    h2 = paired(lat.deictic, lat.verbal)
+    if normal:
+        t = stats.ttest_rel(np.log(lat.deictic), np.log(lat.verbal), nan_policy='omit')
+        h2txt = f't({len(ld) - 1}) = {t.statistic:.2f}, p = {t.pvalue:.3f} (paired t on log-latency; Shapiro p > .05)'
+    else:
+        h2txt = f"Wilcoxon W = {h2['W']}, p = {h2['p']:.3f} (log-differences not normal or n < 3)"
+    md.append(f"- **H2 Latency:** Δ = {h2['mean_diff']:.2f} s [95% CI {h2['ci'][0]:.2f}, {h2['ci'][1]:.2f}], {h2txt}, d_z = {h2['d_z']:.2f}")
+
+    # order check
+    order = P.set_index('pid').order
+    md += ['', '## Order / carry-over check']
+    for s in ('ANT', 'INT'):
+        diff = (W[s].deictic - W[s].verbal).dropna()
+        g = [diff[order[diff.index] == o] for o in ('AB', 'BA')]
+        if all(len(x) for x in g):
+            u = stats.mannwhitneyu(*g)
+            md.append(f'- {SUB[s]} difference, AB vs BA: U = {u.statistic}, p = {u.pvalue:.3f} (n = {len(g[0])}/{len(g[1])})')
+
+    # exploratory
+    md += ['', '## Exploratory (uncorrected)']
+    for s in ('ANI', 'LIK', 'SAF', 'RTLX'):
+        md.append(f"- {SUB.get(s, s)}: {fmt(paired(W[s].deictic, W[s].verbal))}")
+    pref = P[P.pid.isin(keep)].get('preference', pd.Series(dtype=str)).value_counts()
+    md.append(f'- Preference: {pref.to_dict()}')
+    k, m = pref.get('Look & point', 0), pref.get('Look & point', 0) + pref.get('Name', 0)
+    if m:
+        md.append(f'  - Binomial test (Look & point vs Name, excl. no preference): {k}/{m}, p = {stats.binomtest(k, m).pvalue:.3f}')
+    err = T[T.error]
+    if len(err):
+        md += ['', '## RQ3 error trials (descriptive)', '| Condition | Detected | Detection RT (s) median |', '|---|---|---|']
+        for c, g in err.groupby('condition'):
+            md.append(f'| {c} | {g.detected.fillna(False).astype(bool).sum()}/{len(g)} | {g.detectRT.median():.2f} |')
+
+    # perception accuracy
+    pv = T.dropna(subset=['target'])
+    valid = pv[pv.guess.notna()]
+    md += ['', '## Pointing accuracy (in-study, logged only)']
+    if len(valid):
+        md.append(f'- Accuracy: {(valid.guess == valid.target).mean():.0%} of {len(valid)} trials with a prediction; '
+                  f'no prediction on {pv.guess.isna().mean():.0%} of trials')
+        confusion(valid.target, valid.guess, out / 'confusion_study.png', 'In-study pointing')
+    else:
+        md.append('- No perception predictions logged.')
+    bench = [e for f in Path(data).glob('*_bench.json') for e in json.loads(f.read_text()) if e['event'] == 'BENCH']
+    if bench:
+        b = pd.DataFrame([e['data'] for e in bench])
+        bv = b[b.guess.notna()]
+        md += ['', '## Pointing benchmark', f"- People: {len({e['pid'] for e in bench})}; points: {len(b)}; no prediction: {b.guess.isna().mean():.0%}",
+               f'- Accuracy (with prediction): {(bv.guess == bv.target).mean():.0%}', '', '| Object | Precision | Recall |', '|---|---|---|']
+        for o in sorted(b.target.unique()):
+            tp = ((bv.guess == o) & (bv.target == o)).sum()
+            md.append(f'| {o} | {tp / max((bv.guess == o).sum(), 1):.2f} | {tp / max((bv.target == o).sum(), 1):.2f} |')
+        confusion(bv.target, bv.guess, out / 'confusion_benchmark.png', 'Benchmark pointing')
+
+    # figures
+    fig, ax = plt.subplots(1, 3, figsize=(10, 3.4))
+    for a, s in zip(ax, ('ANT', 'INT')):
+        for _, r in W[s].iterrows():
+            a.plot([0, 1], [r.verbal, r.deictic], 'o-', color='grey', alpha=.6)
+        a.plot([0, 1], [W[s].verbal.mean(), W[s].deictic.mean()], 'o-', color='C0', lw=3)
+        a.set(xticks=[0, 1], xticklabels=['Verbal', 'Deictic'], ylim=(1, 5), title=SUB[s], xlim=(-.3, 1.3))
+    ax[2].boxplot([lat.verbal.dropna(), lat.deictic.dropna()], tick_labels=['Verbal', 'Deictic'])
+    ax[2].set(title='Query → explanation (s)')
+    fig.tight_layout(); fig.savefig(out / 'primary.png', dpi=200); plt.close(fig)
+
+    T.to_csv(out / 'trials.csv', index=False); B.to_csv(out / 'blocks.csv', index=False)
+    (out / 'results.md').write_text('\n'.join(md) + '\n')
+    print('\n'.join(md))
+
+
+def confusion(true, pred, path, title):
+    labels = sorted(set(true) | set(pred))
+    m = pd.crosstab(pd.Categorical(true, labels), pd.Categorical(pred, labels), dropna=False)
+    fig, ax = plt.subplots(figsize=(4.2, 3.8))
+    ax.imshow(m.values, cmap='Blues')
+    ax.set(xticks=range(len(labels)), yticks=range(len(labels)), xticklabels=labels, yticklabels=labels, xlabel='Predicted', ylabel='True', title=title)
+    plt.setp(ax.get_xticklabels(), rotation=45, ha='right')
+    for (i, j), v in np.ndenumerate(m.values):
+        ax.text(j, i, v, ha='center', va='center', color='white' if v > m.values.max() / 2 else 'black')
+    fig.tight_layout(); fig.savefig(path, dpi=200); plt.close(fig)
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--data', default='data/anonymized')
+    ap.add_argument('--out', default='report/figures')
+    a = ap.parse_args()
+    main(a.data, a.out)
