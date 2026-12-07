@@ -1,5 +1,17 @@
 # AID466 plan — 11 days to submission
 
+## Revised schedule (7 Dec) — N = 5, deadline unchanged
+Code is done (app + wizard + perception + questionnaires + analysis). Remaining work is human: see the checklist below.
+- [ ] **S** Mon 7 / Tue 8: 1 pilot (non-team, not analysed) → fix blockers → `git tag prereg-v1 && git push --tags`
+- [ ] **D** Book 5 participants (Tue 8 – Thu 10), 30 min slots, same room/laptop/webcam
+- [ ] **D** Benchmark: 3 people × `?bench=1` (≈2 min each)
+- [ ] **ALL** Run P01–P05 (experimenter / wizard / tech monitor), `python analysis/prep.py` after each day
+- [ ] **N** Record demo video with `?demo=1` (+ wizard panel), edit to 60–90 s, upload unlisted
+- [ ] **S** Fri 11: `python analysis/run_all.py` on real data → report (pilot/feasibility framing) + slides
+- [ ] **S** Sun 13: upload to HADİ before 23:59
+
+Original plan (kept for reference):
+
 Today: **Wed 2 Dec**. Due: **Sun 13 Dec 23:59** (report + slides + video link). Presentations from 14 Dec.
 Owners: **D** = Deniz · **N** = Nihat · **S** = Sezai · **AGENT** = Claude Code · **ALL**.
 
@@ -10,20 +22,20 @@ Owners: **D** = Deniz · **N** = Nihat · **S** = Sezai · **AGENT** = Claude Co
 
 ## Wed 2 Dec — kickoff
 - [ ] **S** Create a GitHub repo (private for now) from this folder, add D and N.
-- [ ] **AGENT** git init, .gitignore, scaffold `app/` (Vite + TS + three.js) and `analysis/`, README skeleton.
+- [x] **S** git init, .gitignore, scaffold `app/` (Vite + TS + three.js) and `analysis/`, README skeleton.
 
 ## Thu 3 Dec — build day 1
-- [ ] **N + AGENT** Scene: room, table, object sets S1/S2/practice at fixed positions; humanoid robot with head (eyes), arm; `gazeAt`, `pointAt`, `think`, `resetPose` with fixed durations.
-- [ ] **S + AGENT** Dialogue state machine (both conditions + repair), wizard panel, BroadcastChannel, event logger (schema in 03), session config (PID → sequence + trial order).
-- [ ] **D + AGENT** MediaPipe HandLandmarker prototype: fingertip → calibrated screen point → object hit; calibration screen.
-- [ ] **ALL** Decide: error trials ON/OFF; final object names + explanations (equal length); study language (default English).
+- [x] **S** Scene: room, table, object sets S1/S2/practice at fixed positions; humanoid robot with head (eyes), arm; `gazeAt`, `pointAt`, `think`, `resetPose` with fixed durations.
+- [x] **S** Dialogue state machine (both conditions + repair), wizard panel, BroadcastChannel, event logger (schema in 03), session config (PID → sequence + trial order).
+- [x] **S** MediaPipe HandLandmarker prototype: fingertip → calibrated screen point → object hit; calibration screen.
+- [x] **S** Decide: error trials ON/OFF; final object names + explanations (equal length); study language (default English).
 
 ## Fri 4 Dec — build day 2 + materials
-- [ ] **AGENT** In-app questionnaires (Godspeed 24, RTLX 6, manipulation check, final preference, demographics), consent/debrief screens.
-- [ ] **AGENT** TTS with a fixed voice and rate; `onstart`/`onend` events logged.
-- [ ] **AGENT** `materials/`: consent form, debrief text, experimenter script, wizard script, recruitment message.
-- [ ] **AGENT** `analysis/` pipeline tested on `data/fake/` (clearly marked): load → metrics → stats → figures → `results.md`.
-- [ ] **D** Pointing benchmark protocol + script (`analysis/benchmark.py`).
+- [x] **S** In-app questionnaires (Godspeed 24, RTLX 6, manipulation check, final preference, demographics), consent/debrief screens.
+- [x] **S** TTS with a fixed voice and rate; `onstart`/`onend` events logged.
+- [x] **S** `materials/`: consent form, debrief text, experimenter script, wizard script, recruitment message.
+- [x] **S** `analysis/` pipeline tested on `data/fake/` (clearly marked): load → metrics → stats → figures → `results.md`.
+- [x] **S** Pointing benchmark protocol + script (`?bench=1` mode; analysed in `analysis/run_all.py`).
 - [ ] **S** Print the consent forms and debrief sheets (`materials/`).
 
 ## Sat 5 Dec — benchmark, pilot, freeze
