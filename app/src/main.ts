@@ -1,15 +1,199 @@
-import * as THREE from 'three'
+// Participant view: runs the whole session (docs/04 §Procedure) and logs every event (docs/03 §Event log).
 import { createScene } from './scene/scene.ts'
-import type { SetName } from './study/config.ts'
+import { Trial, type Fx } from './dialogue/trial.ts'
+import { ERROR_TRIAL, ERROR_TRIALS, T, session, type Block, type SetName } from './study/config.ts'
+import { blockQuestionnaire, consent, debrief, demographics, final, info, page } from './study/forms.ts'
+import { perception } from './perception/perception.ts'
 
+const q = new URLSearchParams(location.search)
+const DEMO = q.has('demo') // perception drives the robot; keys work in this window (for the video)
+const BENCH = q.has('bench') // pointing benchmark instead of the study
 const world = createScene(document.querySelector<HTMLCanvasElement>('#c')!)
-world.setObjects('S1')
+const ui = document.querySelector<HTMLElement>('#ui')!
+const cursor = Object.assign(document.createElement('div'), { id: 'cursor' })
+document.body.append(cursor)
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+const bus = new BroadcastChannel('aid466')
 
-// ?debug=1: 1-5 select, g gaze, p point, d deixis, t think, r reset, s/S2/P swap sets
-if (new URLSearchParams(location.search).has('debug')) {
-  let i = 0
+// ---- log -------------------------------------------------------------------
+const ctx = { pid: '', seq: '', block: 0, condition: '', objectSet: '', trial: 0 }
+const events: Record<string, unknown>[] = []
+function log(event: string, data: Record<string, unknown> = {}) {
+  const e = { ...ctx, event, t: +performance.now().toFixed(2), wall: new Date().toISOString(), data }
+  events.push(e)
+  localStorage.setItem(`aid466-${ctx.pid}`, JSON.stringify(events)) // backup if the tab crashes
+  bus.postMessage({ type: 'log', e })
+}
+function download(tag: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(events, null, 1)], { type: 'application/json' }))
+  a.download = `${ctx.pid}_${tag}.json`
+  a.click()
+}
+
+// ---- speech (one fixed voice and rate for every utterance) -------------------
+let voice: SpeechSynthesisVoice | undefined
+const pickVoice = () => {
+  const vs = speechSynthesis.getVoices()
+  voice = vs.find(v => v.name === 'Samantha') ?? vs.find(v => v.name === 'Google US English') ?? vs.find(v => v.lang === 'en-US')
+}
+speechSynthesis.onvoiceschanged = pickVoice
+pickVoice()
+function say(text: string, onStart?: () => void) {
+  return new Promise<void>(resolve => {
+    const u = new SpeechSynthesisUtterance(text)
+    if (voice) u.voice = voice
+    u.lang = 'en-US'
+    u.rate = 1
+    u.onstart = () => {
+      world.robot.speaking = true
+      log('TTS_START', { text })
+      onStart?.()
+    }
+    u.onend = u.onerror = () => {
+      world.robot.speaking = false
+      log('TTS_END')
+      resolve()
+    }
+    speechSynthesis.speak(u)
+  })
+}
+
+const perceptionData = () => {
+  const g = perception.guess()
+  return { perceptionGuess: g.guess === null ? null : world.names()[g.guess], perceptionConf: +g.conf.toFixed(2) }
+}
+const fx: Fx = {
+  log: (ev, d = {}) => log(ev, ev === 'QUERY_END' ? { ...d, ...perceptionData() } : d),
+  say,
+  stopSpeech: () => speechSynthesis.cancel(),
+  think: ms => world.robot.think(ms),
+  deixis: i => world.robot.deixis(world.targetPoint(i)),
+  reset: () => world.robot.resetPose(),
+  wait: sleep,
+}
+
+// ---- wizard keys + status for the wizard panel -------------------------------
+let current: Trial | null = null
+let endBlock = false
+let screen = 'start'
+function key(k: string) {
+  if (k === 'e') endBlock = true
+  if (DEMO && k === ' ' && current?.state === 'IDLE') {
+    const g = perception.guess()
+    if (g.guess !== null) current.key(String(g.guess + 1))
+  }
+  current?.key(k)
+}
+bus.onmessage = ({ data }) => data.type === 'key' && key(data.k)
+if (DEMO) addEventListener('keydown', e => key(e.key.toLowerCase()))
+setInterval(() => {
+  const names = world.names()
+  bus.postMessage({
+    type: 'status', ...ctx, screen, names,
+    state: current?.state ?? '-',
+    target: current ? names[current.target] : null,
+    wizardPressed: current?.wizardPressed ?? false,
+    ...perceptionData(),
+  })
+}, 200)
+
+// ---- session -----------------------------------------------------------------
+async function runBlock(n: number, b: Block) {
+  Object.assign(ctx, { block: n, condition: b.condition, objectSet: b.set, trial: 0 })
+  world.setObjects(b.set)
+  screen = 'instructions'
+  await info(ui, n === 0
+    ? `<h1>Practice</h1><p>A yellow ring will briefly show one object. <b>Point at that object with your hand</b> and ask the robot about it, for example <i>"What does this one do?"</i>. Then wait for the robot.</p>`
+    : `<h1>Robot ${n}</h1><p>Same task: when the yellow ring shows an object, <b>point at it</b> and ask the robot about it in your own words. If the robot asks you something, answer it out loud.</p>`)
+  screen = 'trials'
+  endBlock = false
+  const names = world.names()
+  log('BLOCK_START', { order: b.order.map(i => names[i]) })
+  for (const [k, i] of b.order.entries()) {
+    if (endBlock) break
+    ctx.trial = k + 1
+    world.cue(i, T.CUE)
+    current = new Trial({ condition: b.condition, names, cued: i, error: ERROR_TRIALS && n > 0 && k + 1 === ERROR_TRIAL }, fx)
+    await current.done
+    current = null
+    await sleep(1000)
+  }
+  ctx.trial = 0
+}
+
+async function run() {
+  screen = 'start'
+  const { pid } = await page(ui, `<h1>Experimenter setup</h1><p>Participant ID (P01…P99). Open <code>wizard.html</code> in a second window first.</p>
+    <input type="text" name="pid" pattern="P\\d{2}" required placeholder="P01">`, 'Begin')
+  const cfg = session(pid)
+  Object.assign(ctx, { pid, seq: cfg.seq })
+  log('SESSION_START', { blocks: cfg.blocks, voice: voice?.name ?? null, mode: BENCH ? 'bench' : DEMO ? 'demo' : 'study', ua: navigator.userAgent })
+
+  if (!BENCH) {
+    screen = 'consent'
+    await consent(ui)
+    log('CONSENT')
+    screen = 'demographics'
+    log('QUESTIONNAIRE_SUBMIT', { form: 'demographics', ...(await demographics(ui)) })
+  }
+
+  screen = 'calibration'
+  const cam = await perception.start(world.pick, DEMO || BENCH || q.has('cursor') ? cursor : undefined)
+  let residualPx: number | null = null
+  if (cam) {
+    await info(ui, `<h1>Calibration</h1><p>A red dot will appear in 5 places. <b>Point at it with your index finger</b> and hold still until it moves.</p>`)
+    residualPx = await perception.calibrate(document.body, log)
+  }
+  log('CALIB_DONE', { residualPx, skipped: !cam })
+
+  if (BENCH) return bench()
+
+  await runBlock(0, { condition: 'practice', set: 'P', order: [0, 1] })
+  for (const [k, b] of cfg.blocks.entries()) {
+    await runBlock(k + 1, b)
+    screen = 'questionnaire'
+    log('QUESTIONNAIRE_SUBMIT', { form: 'block', ...(await blockQuestionnaire(ui, k + 1)) })
+    log('BLOCK_END')
+    download(`block${k + 1}`)
+  }
+  Object.assign(ctx, { block: 0, condition: '', objectSet: '' })
+  screen = 'final'
+  log('QUESTIONNAIRE_SUBMIT', { form: 'final', ...(await final(ui)) })
+  screen = 'debrief'
+  await debrief(ui)
+  log('SESSION_END')
+  download('session')
+  screen = 'done'
+  ui.innerHTML = '<div class="card"><h1>Session complete</h1><p>Thank you. Please tell the researcher you are done.</p></div>'
+}
+
+/** Pointing benchmark (docs/03 §Perception 5): 10 rounds × 5 targets, ring cue → vote. */
+async function bench() {
+  const set: SetName = 'S1'
+  Object.assign(ctx, { block: 0, condition: 'bench', objectSet: set })
+  world.setObjects(set)
+  await info(ui, `<h1>Pointing test</h1><p>Point at the object with the yellow ring and keep pointing until the ring moves.</p>`)
+  screen = 'bench'
+  for (let r = 0; r < 10; r++)
+    for (const i of [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5)) {
+      ctx.trial++
+      world.cue(i, T.CUE)
+      await sleep(T.CUE)
+      const g = perception.guess()
+      log('BENCH', { target: world.names()[i], guess: g.guess === null ? null : world.names()[g.guess], conf: +g.conf.toFixed(2) })
+      await sleep(400)
+    }
+  log('SESSION_END')
+  download('bench')
+  ui.innerHTML = '<div class="card"><h1>Done</h1><p>Benchmark saved.</p></div>'
+}
+
+if (q.has('debug')) {
+  // 1-5 select, g gaze, p point, d deixis, t think, r reset, s swap sets
+  let i = 0, si = 0
   const sets: SetName[] = ['S1', 'S2', 'P']
-  let si = 0
+  world.setObjects('S1')
   addEventListener('keydown', e => {
     const p = () => world.targetPoint(i)
     if (/^[1-5]$/.test(e.key)) world.cue((i = Math.min(+e.key - 1, world.names().length - 1)), 1000)
@@ -20,5 +204,4 @@ if (new URLSearchParams(location.search).has('debug')) {
     if (e.key === 'r') world.robot.resetPose()
     if (e.key === 's') world.setObjects(sets[(si = (si + 1) % 3)])
   })
-  Object.assign(window, { world, THREE })
-}
+} else run()
