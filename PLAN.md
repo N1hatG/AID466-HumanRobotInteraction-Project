@@ -48,7 +48,7 @@ Owners: **D** = Deniz · **N** = Nihat · **S** = Sezai · **AGENT** = Claude Co
 - [ ] **ALL** Run sessions (rotate roles: experimenter / wizard / tech monitor; keep the same wizard if possible). Target 24, minimum 16.
 - [ ] **S** After each day: copy the logs to `data/raw/`, run the anonymization + sanity check (`analysis/check_session.py`), back up.
 - [ ] **N** Record demo video footage with a team member as the "participant" (both conditions + demoMode perception overlay + wizard panel).
-- [ ] **AGENT** Draft the report sections that don't need results (intro, system, method) in `report/`.
+- [x] **S** Draft the report sections that don't need results (intro, system, method) in `report/`.
 
 ## Thu 10 Dec — analysis
 - [ ] **S + AGENT** `run_all.py` on real data → descriptives, H1a/H1b (Holm), H2, manipulation check, pointing accuracy, exploratory; figures; `report/results.md`.
