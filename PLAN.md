@@ -6,7 +6,7 @@ Code is done (app + wizard + perception + questionnaires + analysis). Remaining 
 - [ ] **D** Book 5 participants (Tue 8 – Thu 10), 30 min slots, same room/laptop/webcam
 - [ ] **D** Benchmark: 3 people × `?bench=1` (≈2 min each)
 - [ ] **ALL** Run P01–P05 (experimenter / wizard / tech monitor), `python analysis/prep.py` after each day
-- [ ] **N** Record demo video with `?demo=1` (+ wizard panel), edit to 60–90 s, upload unlisted
+- [ ] **N** Record demo video with `?cursor=1` (+ wizard panel; shot list in materials/scripts.md), edit to 60–90 s, upload unlisted
 - [ ] **S** Fri 11: `python analysis/run_all.py` on real data → report (pilot/feasibility framing) + slides
 - [ ] **S** Sun 13: upload to HADİ before 23:59
 
@@ -47,7 +47,7 @@ Owners: **D** = Deniz · **N** = Nihat · **S** = Sezai · **AGENT** = Claude Co
 ## Sun 6 – Wed 9 Dec — data collection
 - [ ] **ALL** Run sessions (rotate roles: experimenter / wizard / tech monitor; keep the same wizard if possible). Target 24, minimum 16.
 - [ ] **S** After each day: copy the logs to `data/raw/`, run the anonymization + sanity check (`analysis/check_session.py`), back up.
-- [ ] **N** Record demo video footage with a team member as the "participant" (both conditions + demoMode perception overlay + wizard panel).
+- [ ] **N** Record demo video footage with a team member as the "participant" (both conditions + `?cursor=1` overlay incl. a WoZ fallback moment + wizard panel).
 - [x] **S** Draft the report sections that don't need results (intro, system, method) in `report/`.
 
 ## Thu 10 Dec — analysis

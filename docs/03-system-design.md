@@ -59,16 +59,16 @@ EXPLAIN: TTS explanation (t_explain_start = TTS onstart) ──(onend)──▶ 
 - **Trial cue:** at trial start a ring under the object to ask about shows for 2.5 s (`T.CUE`), so the per-PID random order is enforced. The wizard target is pre-filled with the cued object; the wizard overrides it (1–5) if the participant points elsewhere. *To confirm at the pilot.*
 - **Deictic timing:** gaze (600 ms) and point (800 ms) start together, then hold 1000 ms → EXPLAIN_START − QUERY_END = 3.8 s + TTS start latency. The robot points with the arm on the object's side. `resetPose()` runs after every explanation in every condition (no-op motion when already neutral), so trial length matches.
 - **Target used by the robot** = the wizard's selection (keys 1–5), which is the ground truth. The robot always confirms the correct object, except on scripted **error trials** (if enabled), where it uses an adjacent object.
-- **Perception prediction** is logged at QUERY_END (majority vote over the last 1 s of frames) but does **not** drive the robot in study mode. A `demoMode` flag lets perception drive the robot, for the video.
+- **Perception prediction** is logged at QUERY_END (majority vote over the last 1 s of frames). It is **used** when confident (vote share ≥ `CONF_MIN` = 0.6) and it matches the wizard's check; otherwise the wizard's target is used (**WoZ fallback**). QUERY_END logs `source: perception|woz`, so the fallback rate comes straight from the logs. Either way the robot acts on a wizard-verified target, so participants never see an unscripted perception error. `?cursor=1` shows the estimate and the source on screen (video); `?demo=1` lets perception drive without a wizard.
 - Wizard keys: `SPACE` query end · `1–5` ground-truth target · `Y`/`N` reply · `R` repeat the last utterance · `P` pause · `E` end block. The panel shows the state, the condition, the trial number, the perception guess, and a big warning if the wizard hasn't selected a target.
 
 ## Perception (answers "did you check the success rate?")
 1. MediaPipe **HandLandmarker** (`@mediapipe/tasks-vision`, runs in the browser, GPU delegate), 30 fps, frames never stored.
 2. Pointing feature = index fingertip (landmark 8), with the MCP (5) → TIP (8) direction extrapolated by k × length (k tuned in the pilot).
 3. **Calibration** (before practice): a ring appears under 5 markers at the study's object slots; the participant points at each for ~2 s. The mean feature per slot is stored (centroid). *Changed 7 Dec:* a screen-space affine map was ill-conditioned with webcam pointing (features nearly collinear → the cursor slid along a diagonal), so we classify directly.
-4. Each frame → the slot whose centroid is nearest (per-participant nearest-centroid classifier). Quality metric: calibration training accuracy (`calibAcc`). Prediction at QUERY_END = majority vote over the last 1 s; confidence = vote share.
+4. Each frame → the slot whose centroid is nearest, with each axis divided by its pooled within-slot SD (vertical pointing is noisier, so horizontal position decides). Quality metric: calibration training accuracy (`calibAcc`); calibration repeats (max 3×) until it is ≥ 80 %. Prediction at QUERY_END = majority vote over the last 1 s; confidence = vote share.
 5. **Metrics:** accuracy vs wizard ground truth; per-object precision/recall; confusion matrix; accuracy by object position (edges vs centre); median calibration accuracy. **Pre-study benchmark:** ≥ 3 people × 5 targets × 10 points each, at the study distance and lighting.
-6. Fallback: if accuracy is < 60 % in the pilot, keep it as logged-only (it already is) and say so honestly. The study does not depend on it, which is exactly why the WoZ ground truth exists.
+6. **WoZ fallback rate** = share of trials with `source = woz`, split into no hand / low confidence / confident but wrong (`run_all.py`). Reported for the study and the benchmark.
 
 ## Event log schema (one JSON object per event)
 ```json

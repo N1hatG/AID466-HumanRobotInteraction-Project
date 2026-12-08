@@ -20,7 +20,7 @@
 ## Wizard (hidden, same person for every session if possible)
 | Key | When |
 |---|---|
-| `1`–`5` | As soon as you see which object they point at (before Space if possible). Pre-filled with the ringed object; press only if they point elsewhere. The red warning reminds you. |
+| `1`–`5` | As soon as you see which object they point at (before Space if possible). Pre-filled with the ringed object; press only if they point elsewhere. The panel line says **perception OK** (the webcam estimate will be used) or **WoZ fallback: check target** (your target will be used — make sure it is right). |
 | `Space` | The instant their question ends. |
 | `Y` | Verbal robot asked "Do you mean…?" → the instant they start answering yes. |
 | `N` | They say no / object ("no, the other one") — in verbal while it waits, in deictic while it points or explains. Then, when they point again, press `1`–`5` (or Space if the target is already right). |
@@ -30,3 +30,12 @@ Never press keys while the robot is speaking unless the participant objects. Sta
 
 ## Roles (3 people)
 Experimenter (talks to participant) · Wizard (keys) · Tech monitor (watches the wizard panel, notes problems with time + PID in the session sheet).
+
+## Demo video (60–90 s; instructor's must-show list)
+Open `http://localhost:5173/?cursor=1` (participant, PID **P99** — not a real participant, delete its logs) + `wizard.html`. Screen-record both windows side by side, with a phone/webcam shot of the team member pointing.
+1. Calibration: ring under each ball, red cursor follows the estimate (≈10 s).
+2. **Verbal** trial: team member points + "What does this one do?" → robot "Do you mean the …?" → "Yes" → explanation. Bottom-left label green: *Pointing: … ✓*.
+3. **Deictic** trial: same question → head turn + arm point → explanation.
+4. **WoZ fallback**: point vaguely between two objects or drop the hand → label turns orange *WoZ fallback → …*; show the wizard panel line at the same moment.
+5. Error trial (optional): robot confirms the neighbour, participant says "No, the other one" → repair.
+Captions: condition name, "pointing estimate", "WoZ fallback".
