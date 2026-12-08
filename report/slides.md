@@ -24,18 +24,19 @@ Group 5 · Deniz Güran · Sezai Emre Konuk · Nihat Guliyev. Visual: graphical 
 ### 4. System (N · 1:10)
 Diagram: participant ↔ webcam (MediaPipe hand → nearest-centroid pointing classifier) → logs; wizard panel → state machine → robot (three.js) + TTS.
 - Browser sim (no robot available; exact timing). Identical robot, voice, 2.0 s "thinking", equal-length explanations — only the confirmation differs.
-- Wizard-of-Oz marks end of question, true target, yes/no → manipulation always delivered. Perception runs live, logged, not used to drive the robot.
+- Perception first, Wizard-of-Oz fallback: the pointing estimate is used when confident (≥ 0.6) and the wizard agrees; otherwise the wizard's target. Every trial logs which one → fallback rate. Wizard also marks end of question and yes/no.
 - Changes from proposal: browser sim instead of Gazebo; hand pointing instead of eye gaze; corrected power analysis; consent-based ethics.
 
 ### 5. Demo (N · 0:50)
 Video link + 1 GIF/screenshot pair (verbal / deictic). [video URL]
-> Notes: narrate one verbal trial, one deictic trial, the error trial, the wizard panel.
+> Notes: narrate one verbal trial, one deictic trial, the pointing overlay (green ✓ = perception used), one WoZ fallback (orange label + wizard panel).
 
 ### 6. Method (S · 1:10)
 - Within-subjects, 2 blocks × 5 trials; order × object set counterbalanced (4 sequences); random trial order.
 - N = [5] ([age], [fields], robot experience [median]/5). Consent → calibration → practice → block → questionnaire ×2 → preference → debrief (WoZ + deliberate errors disclosed).
 - Measures: Godspeed (24 items), RTLX, manipulation check, latency from logs, preference.
 - Pre-registered in the repo (tag `prereg-v1`).
+- **Why N = 5:** schedule (2 weeks, 20-min sessions, 3 people) → feasibility pilot; within-subjects = both conditions per person; effect sizes + CIs size the real study.
 - **Power:** d_z = 0.5 needs N = 34; at N = 5 p < .05 is impossible (min exact p = .0625) → descriptive pilot: effect sizes + CIs.
 
 ### 7. Results — perception of the robot (S · 1:20)
@@ -51,6 +52,7 @@ Visual: latency box plot + confusion matrix (`confusion_benchmark.png`).
 - Latency: Verbal [ ] s vs Deictic [ ] s (d_z [ ]).
 - Error trials: detected [x/5] verbal vs [y/5] deictic.
 - **Pointing accuracy** (answers the proposal feedback): benchmark [ ]% (3 people × 50 points), in-study [ ]%; most confused: neighbouring objects [ ].
+- **WoZ fallback needed:** [ ]% of trials (no hand [ ]%, low confidence [ ]%, wrong [ ]%).
 
 ### 9. Discussion, limitations, contributions (D · 1:30)
 - Takeaway: [ ]. Design guideline: gesture by default, verbal when perception confidence is low.
@@ -63,7 +65,7 @@ Visual: latency box plot + confusion matrix (`confusion_benchmark.png`).
 1. **Why only 5 participants? Can you conclude anything?** Time. It's a pilot: we report effect sizes + CIs; with N = 5 p < .05 is impossible, so nothing confirmatory. Power analysis says N = 34 for d_z = 0.5.
 2. **Isn't H2 trivially true?** Partly — Verbal has an extra turn by design. H2 checks whether the advantage holds with real human response times; we flag it as a design-driven result.
 3. **What did the wizard control, and is that a confound?** End of question, true target, yes/no. Same wizard script in both conditions; wizard key latency enters only Verbal latency (stated as a limitation).
-4. **Did you check the success rate of the pointing estimation?** Yes: benchmark [ ]% and in-study [ ]% against wizard ground truth, confusion matrix. It's logged only, so the study doesn't depend on it.
+4. **Did you check the success rate of the pointing estimation? How often was the WoZ fallback needed?** Benchmark [ ]%, in-study [ ]% against wizard ground truth, confusion matrix; fallback on [ ]% of trials, logged per trial with the reason. The wizard verifies every target, so perception errors never reached participants.
 5. **Why a simulated robot?** No physical robot; the browser gives exact timing control; the question is about interaction design. Limitation: generalisation to physical robots.
 6. **Why within-subjects, and how did you handle order effects?** Less noise with few people; order × set counterbalanced; order check reported.
 7. **Ethics, given deception?** Minimal-risk course study: written consent, no audio/video stored, anonymous IDs, full debrief of WoZ and deliberate errors, right to withdraw.
