@@ -13,6 +13,8 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
+CONF_MIN = 0.6  # = app/src/perception/perception.ts
+
 SUB = {'ANT': 'Anthropomorphism', 'ANI': 'Animacy', 'LIK': 'Likeability', 'INT': 'Perceived Intelligence', 'SAF': 'Perceived Safety'}
 MANIP = {'verbal': "It said the object's name", 'deictic': 'It looked and pointed at it'}
 rng = np.random.default_rng(466)
@@ -195,14 +197,22 @@ def main(data, out):
         for c, g in err.groupby('condition'):
             md.append(f'| {c} | {g.detected.fillna(False).astype(bool).sum()}/{len(g)} | {g.detectRT.median():.2f} |')
 
-    # perception accuracy
+    # perception accuracy + WoZ fallback (app CONF_MIN: perception used only if vote share >= 0.6 and it matches the wizard)
+    def fallback(d):
+        conf = pd.to_numeric(d.conf, errors='coerce').fillna(0)
+        ok = (d.guess == d.target) & (conf >= CONF_MIN)
+        hi = d.guess.notna() & (conf >= CONF_MIN)
+        return (f'- Perception used on {ok.mean():.0%} of {len(d)}; **WoZ fallback on {1 - ok.mean():.0%}** '
+                f'(no hand {d.guess.isna().mean():.0%}, low confidence {(d.guess.notna() & ~hi).mean():.0%}, confident but wrong {(hi & ~ok).mean():.0%}); '
+                f'accuracy when confident {ok[hi].mean() if hi.any() else float("nan"):.0%}')
     pv = T.dropna(subset=['target'])
     valid = pv[pv.guess.notna()]
-    md += ['', '## Pointing accuracy (in-study, logged only)']
+    md += ['', '## Pointing accuracy and WoZ fallback (in-study)']
     if len(valid):
         md.append(f'- Accuracy: {(valid.guess == valid.target).mean():.0%} of {len(valid)} trials with a prediction; '
                   f'no prediction on {pv.guess.isna().mean():.0%} of trials')
         confusion(valid.target, valid.guess, out / 'confusion_study.png', 'In-study pointing')
+        md.append(fallback(pv))
     else:
         md.append('- No perception predictions logged.')
     bench = [e for f in Path(data).glob('*_bench.json') for e in json.loads(f.read_text()) if e['event'] == 'BENCH']
@@ -210,7 +220,7 @@ def main(data, out):
         b = pd.DataFrame([e['data'] for e in bench])
         bv = b[b.guess.notna()]
         md += ['', '## Pointing benchmark', f"- People: {len({e['pid'] for e in bench})}; points: {len(b)}; no prediction: {b.guess.isna().mean():.0%}",
-               f'- Accuracy (with prediction): {(bv.guess == bv.target).mean():.0%}', '', '| Object | Precision | Recall |', '|---|---|---|']
+               f'- Accuracy (with prediction): {(bv.guess == bv.target).mean():.0%}', fallback(b), '', '| Object | Precision | Recall |', '|---|---|---|']
         for o in sorted(b.target.unique()):
             tp = ((bv.guess == o) & (bv.target == o)).sum()
             md.append(f'| {o} | {tp / max((bv.guess == o).sum(), 1):.2f} | {tp / max((bv.target == o).sum(), 1):.2f} |')
