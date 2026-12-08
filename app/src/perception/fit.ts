@@ -1,5 +1,6 @@
 // Per-participant pointing classifier (docs/03 §Perception 3): nearest calibration centroid.
 export type P = [number, number]
+export interface Pt3 { x: number; y: number; z?: number }
 
 /** Index of the nearest centroid (distance per axis divided by s), or null when there is no feature or no calibration. */
 export function nearest(centroids: P[] | null, f: P | null, s: P = [1, 1]): number | null {
@@ -17,6 +18,22 @@ export function spread(frames: P[][], centroids: P[]): P {
 }
 
 export const mean = (ps: P[]): P => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length]
+
+export function median(xs: number[]): number {
+  const s = [...xs].sort((a, b) => a - b)
+  const m = Math.floor(s.length / 2)
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}
+
+/** Component-wise median centroid (resists hand-transition outliers during calibration). */
+export const medianPoint = (ps: P[]): P => [median(ps.map(p => p[0])), median(ps.map(p => p[1]))]
+
+const dist3 = (a: Pt3, b: Pt3) => Math.hypot(a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0))
+
+/** True when the index finger is extended rather than curled/resting (3D handles camera-axis foreshortening). */
+export function isIndexExtended(wrist: Pt3, pip: Pt3, tip: Pt3): boolean {
+  return dist3(wrist, tip) > dist3(wrist, pip) * 1.03
+}
 
 /** Majority vote over recent picks; conf = vote share. */
 export function vote(picks: (number | null)[]): { guess: number | null; conf: number } {

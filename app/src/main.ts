@@ -11,8 +11,9 @@ const BENCH = q.has('bench') // pointing benchmark instead of the study
 const world = createScene(document.querySelector<HTMLCanvasElement>('#c')!)
 const ui = document.querySelector<HTMLElement>('#ui')!
 const cursor = Object.assign(document.createElement('div'), { id: 'cursor' })
+const banner = Object.assign(document.createElement('div'), { id: 'calib-banner' })
 const hud = Object.assign(document.createElement('div'), { id: 'hud' }) // pointing overlay for the video (?cursor=1)
-document.body.append(cursor, hud)
+document.body.append(cursor, banner, hud)
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 const bus = new BroadcastChannel('aid466')
 
@@ -92,12 +93,18 @@ function key(k: string) {
   if (k === 'e') endBlock = true
   if (DEMO && k === ' ' && current?.state === 'IDLE') {
     const g = perception.guess()
-    if (g.guess !== null) current.key(String(g.guess + 1))
+    if (!current.wizardPressed && g.guess !== null && g.guess < world.names().length) current.key(String(g.guess + 1))
   }
   current?.key(k)
 }
 bus.onmessage = ({ data }) => data.type === 'key' && key(data.k)
-if (DEMO) addEventListener('keydown', e => key(e.key.toLowerCase()))
+if (DEMO)
+  addEventListener('keydown', e => {
+    if (e.repeat) return
+    const tag = (e.target as HTMLElement | null)?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+    key(e.key.toLowerCase())
+  })
 setInterval(() => {
   const names = world.names()
   bus.postMessage({
@@ -156,14 +163,29 @@ async function run() {
   let calibAcc: number | null = null
   if (cam) {
     world.setObjects('C')
-    await info(ui, `<h1>Calibration</h1><p>A yellow ring will appear under each ball in turn. <b>Point at the ball with the ring</b> using your index finger, the way you would point at an object, and hold until the ring moves.</p>`)
+    perception.setPreview(true)
+    await info(ui, `<h1>Calibration</h1><p>A yellow ring will appear under each ball in turn. <b>Point at the ball with the ring</b> using your index finger (check that your hand is visible in the top-right preview) and hold until the ring moves.</p>`)
     for (let n = 0; n < 3 && (calibAcc ?? 0) < 0.8; n++) {
-      if (n) await info(ui, `<h1>Once more</h1><p>Let's repeat that. Keep your hand clearly in front of the camera and point at each ringed ball.</p>`)
-      calibAcc = await perception.calibrate(5, i => world.cue(i, T.CUE), log)
+      if (n) {
+        const msg = calibAcc === null
+          ? 'Your pointing hand was not clearly detected on all 5 balls.'
+          : `Calibration accuracy was <b>${Math.round(calibAcc * 100)}%</b> (target ≥ 80%).`
+        await info(ui, `<h1>Once more</h1><p>${msg} Keep your index finger clearly in front of the camera and point at each ringed ball.</p>`)
+      }
+      banner.style.display = 'block'
+      calibAcc = await perception.calibrate(
+        5,
+        i => world.cue(i, 0),
+        world.clearCue,
+        log,
+        (step, total, msg) => (banner.textContent = `Calibration (${step}/${total}): ${msg}`),
+      )
+      banner.style.display = 'none'
     }
     world.setObjects(null)
+    perception.setPreview(overlay)
   }
-  log('CALIB_DONE', { calibAcc, skipped: !cam })
+  log('CALIB_DONE', { calibAcc, skipped: !cam, delegate: perception.delegate })
 
   if (BENCH) return bench()
 

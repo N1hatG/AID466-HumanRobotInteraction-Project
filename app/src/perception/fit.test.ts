@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mean, nearest, spread, vote } from './fit.ts'
+import { isIndexExtended, mean, medianPoint, nearest, spread, vote } from './fit.ts'
 
 test('nearest: closest calibration centroid, null without data', () => {
   const c = [mean([[0.1, 0.5], [0.3, 0.5]]), [0.5, 0.5], [0.8, 0.4]] as [number, number][]
@@ -25,4 +25,15 @@ test('spread: noisy y axis is down-weighted', () => {
   const c2: [number, number][] = [[0.2, 0.5], [0.4, 0.9]]
   assert.equal(nearest(c2, [0.38, 0.55]), 0) // unscaled: y gap wins
   assert.equal(nearest(c2, [0.38, 0.55], [0.05, 1]), 1) // y noisy: x decides
+})
+
+test('medianPoint: resists single outlier frame during calibration', () => {
+  const m = medianPoint([[0.2, 0.5], [0.21, 0.51], [0.19, 0.49], [0.95, 0.95], [0.2, 0.5]])
+  assert.deepEqual(m, [0.2, 0.5])
+})
+
+test('isIndexExtended: accepts pointing (incl. toward camera in 3D), rejects curled finger', () => {
+  assert.equal(isIndexExtended({ x: 0.5, y: 0.8, z: 0 }, { x: 0.5, y: 0.6, z: 0 }, { x: 0.5, y: 0.45, z: 0 }), true)
+  assert.equal(isIndexExtended({ x: 0.5, y: 0.6, z: 0 }, { x: 0.5, y: 0.58, z: -0.05 }, { x: 0.5, y: 0.58, z: -0.11 }), true)
+  assert.equal(isIndexExtended({ x: 0.5, y: 0.8, z: 0 }, { x: 0.5, y: 0.6, z: 0 }, { x: 0.5, y: 0.66, z: 0 }), false)
 })

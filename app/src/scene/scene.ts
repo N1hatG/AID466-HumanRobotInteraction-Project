@@ -154,6 +154,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   let names: readonly string[] = []
 
   function setObjects(set: SetName | null) {
+    clearCue()
     objects.clear()
     names = set ? SETS[set] : []
     const pos = slots(names.length)
@@ -170,11 +171,20 @@ export function createScene(canvas: HTMLCanvasElement) {
   /** World point on the object to look/point at (its centre, ~8 cm above the table). */
   const targetPoint = (i: number) => objects.children[i].position.clone().setY(TABLE_Y + 0.08)
 
-  /** Highlight object i with a ring for ms (trial cue). */
+  /** Highlight object i with a ring for ms (ms <= 0 keeps it visible until clearCue or next cue). */
+  let cueTimer: ReturnType<typeof setTimeout> | null = null
+  function clearCue() {
+    if (cueTimer) clearTimeout(cueTimer)
+    cueTimer = null
+    ring.visible = false
+  }
   function cue(i: number, ms: number) {
+    if (cueTimer) clearTimeout(cueTimer)
+    cueTimer = null
+    if (!objects.children[i]) return
     ring.position.copy(objects.children[i].position).setY(TABLE_Y + 0.002)
     ring.visible = true
-    setTimeout(() => (ring.visible = false), ms)
+    if (ms > 0) cueTimer = setTimeout(() => { ring.visible = false; cueTimer = null }, ms)
   }
 
   /** Object index under a screen point (CSS px), or the nearest object centre within maxPx; else null. */
@@ -217,6 +227,6 @@ export function createScene(canvas: HTMLCanvasElement) {
     renderer.render(scene, camera)
   })
 
-  return { robot, setObjects, targetPoint, cue, pick, screenOf, names: () => names }
+  return { robot, setObjects, targetPoint, cue, clearCue, pick, screenOf, names: () => names }
 }
 export type World = ReturnType<typeof createScene>
