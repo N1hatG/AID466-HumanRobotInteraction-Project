@@ -2,15 +2,18 @@
 // Calibration: the participant points at each of the 5 object slots; afterwards each frame is
 // classified as the slot with the nearest calibration feature (robust to noisy, foreshortened pointing).
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision'
-import { mean, nearest, vote, type P } from './fit.ts'
+import { mean, nearest, spread, vote, type P } from './fit.ts'
 
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
 /** MCP→TIP extrapolation factor; tune in the pilot with ?k=. */
 const K = +(new URLSearchParams(location.search).get('k') ?? 0.5)
+/** Vote share needed to accept the estimate; below it (or no hand) the wizard's target is used: WoZ fallback. */
+export const CONF_MIN = 0.6
 
 let feature: P | null = null // latest pointing feature, mirrored image coords 0..1
 let centroids: P[] | null = null
+let scale: P = [1, 1]
 let picks: { t: number; i: number | null }[] = []
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
@@ -32,7 +35,7 @@ export const perception = {
         const now = performance.now()
         const lm = hl.detectForVideo(video, now).landmarks[0]
         feature = lm ? [1 - (lm[8].x + K * (lm[8].x - lm[5].x)), lm[8].y + K * (lm[8].y - lm[5].y)] : null
-        const i = nearest(centroids, feature)
+        const i = nearest(centroids, feature, scale)
         picks.push({ t: now, i })
         picks = picks.filter(p => now - p.t < 2000)
         if (cursor) {
@@ -63,13 +66,14 @@ export const perception = {
       cue(i)
       await sleep(800) // time to move the hand
       const got: P[] = []
-      for (let k = 0; k < 15; k++, await sleep(100)) if (feature) got.push(feature)
+      for (let k = 0; k < 20; k++, await sleep(100)) if (feature) got.push(feature)
       frames.push(got)
       log('CALIB_POINT', { i, feature: got.length ? mean(got) : null, frames: got.length })
     }
     if (frames.some(f => f.length < 3)) return null
     centroids = frames.map(mean)
-    const all = frames.flatMap((f, i) => f.map(p => nearest(centroids, p) === i))
+    scale = spread(frames, centroids)
+    const all = frames.flatMap((f, i) => f.map(p => nearest(centroids, p, scale) === i))
     return all.filter(Boolean).length / all.length
   },
 }

@@ -17,3 +17,7 @@ legend { font-weight: 600; padding: 0; }
 label.opt { display: block; margin: .3em 0; }
 textarea, select, input[type=text] { font: inherit; width: 100%; padding: .4em; }
 #cursor { position: fixed; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #d62828; pointer-events: none; display: none; }
+#hud { position: fixed; left: 12px; bottom: 12px; padding: 6px 10px; border-radius: 6px; font: 600 15px system-ui; color: #fff; background: #555; }
+#hud.perception { background: #2a7d3a; }
+#hud.woz { background: #b5651d; }
+#hud:empty { display: none; }

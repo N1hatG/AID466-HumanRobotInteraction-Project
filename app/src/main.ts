@@ -3,7 +3,7 @@ import { createScene } from './scene/scene.ts'
 import { Trial, type Fx } from './dialogue/trial.ts'
 import { ERROR_TRIAL, ERROR_TRIALS, T, session, type Block, type SetName } from './study/config.ts'
 import { blockQuestionnaire, consent, debrief, demographics, final, info, page } from './study/forms.ts'
-import { perception } from './perception/perception.ts'
+import { CONF_MIN, perception } from './perception/perception.ts'
 
 const q = new URLSearchParams(location.search)
 const DEMO = q.has('demo') // perception drives the robot; keys work in this window (for the video)
@@ -11,7 +11,8 @@ const BENCH = q.has('bench') // pointing benchmark instead of the study
 const world = createScene(document.querySelector<HTMLCanvasElement>('#c')!)
 const ui = document.querySelector<HTMLElement>('#ui')!
 const cursor = Object.assign(document.createElement('div'), { id: 'cursor' })
-document.body.append(cursor)
+const hud = Object.assign(document.createElement('div'), { id: 'hud' }) // pointing overlay for the video (?cursor=1)
+document.body.append(cursor, hud)
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 const bus = new BroadcastChannel('aid466')
 
@@ -63,8 +64,18 @@ const perceptionData = () => {
   const g = perception.guess()
   return { perceptionGuess: g.guess === null ? null : world.names()[g.guess] ?? null, perceptionConf: +g.conf.toFixed(2) }
 }
+/** Perception is used when it is confident and agrees with the wizard's check; otherwise the wizard's target (WoZ fallback). */
+function queryEnd(d: Record<string, unknown>) {
+  const p = perceptionData()
+  const source = p.perceptionGuess !== null && p.perceptionConf >= CONF_MIN && p.perceptionGuess === d.wizardTarget ? 'perception' : 'woz'
+  hud.textContent = source === 'perception'
+    ? `Pointing: ${p.perceptionGuess} (${p.perceptionConf}) ✓`
+    : `WoZ fallback → ${d.wizardTarget}  (pointing: ${p.perceptionGuess ?? 'no hand'}, ${p.perceptionConf})`
+  hud.className = source
+  return { ...d, ...p, source }
+}
 const fx: Fx = {
-  log: (ev, d = {}) => log(ev, ev === 'QUERY_END' ? { ...d, ...perceptionData() } : d),
+  log: (ev, d = {}) => log(ev, ev === 'QUERY_END' ? queryEnd(d) : d),
   say,
   stopSpeech: () => speechSynthesis.cancel(),
   think: ms => world.robot.think(ms),
@@ -139,12 +150,17 @@ async function run() {
   }
 
   screen = 'calibration'
-  const cam = await perception.start(DEMO || BENCH || q.has('cursor') ? cursor : undefined, world.screenOf)
+  const overlay = DEMO || BENCH || q.has('cursor')
+  hud.hidden = !overlay
+  const cam = await perception.start(overlay ? cursor : undefined, world.screenOf)
   let calibAcc: number | null = null
   if (cam) {
     world.setObjects('C')
     await info(ui, `<h1>Calibration</h1><p>A yellow ring will appear under each ball in turn. <b>Point at the ball with the ring</b> using your index finger, the way you would point at an object, and hold until the ring moves.</p>`)
-    calibAcc = await perception.calibrate(5, i => world.cue(i, T.CUE), log)
+    for (let n = 0; n < 3 && (calibAcc ?? 0) < 0.8; n++) {
+      if (n) await info(ui, `<h1>Once more</h1><p>Let's repeat that. Keep your hand clearly in front of the camera and point at each ringed ball.</p>`)
+      calibAcc = await perception.calibrate(5, i => world.cue(i, T.CUE), log)
+    }
     world.setObjects(null)
   }
   log('CALIB_DONE', { calibAcc, skipped: !cam })

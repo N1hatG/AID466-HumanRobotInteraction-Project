@@ -29,7 +29,8 @@ bus.onmessage = ({ data: d }) => {
     <div class="state">${d.state}</div>
     ${d.state === 'IDLE' && !d.wizardPressed ? '<div class="warn">Target not confirmed: press 1–5 when the participant points</div>' : ''}
     <div>${names.map((n, i) => `<span class="obj ${i === cued ? 't' : ''}">${i + 1} ${n}</span>`).join('')}</div>
-    <p>Perception guess: <b>${d.perceptionGuess ?? '—'}</b> (${d.perceptionConf})</p>`
+    <p>Perception guess: <b>${d.perceptionGuess ?? '—'}</b> (${d.perceptionConf}) ·
+      ${d.perceptionGuess === d.target && d.perceptionConf >= 0.6 ? '<b style="color:#2a7d3a">perception OK</b>' : '<b style="color:#b5651d">WoZ fallback: check target</b>'}</p>`
 }
 
 setInterval(() => {
