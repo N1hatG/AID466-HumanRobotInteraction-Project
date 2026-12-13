@@ -16,6 +16,8 @@ cd app && npm install && npm run dev
 - URL flags: `?demo=1` perception drives the robot and keys work in the participant window (video) · `?bench=1` pointing benchmark · `?cursor=1` show the pointing cursor · `?debug=1` robot animation keys · `?k=0.5` pointing extrapolation · `?simcam=1` no webcam: the mouse plays the fingertip (rehearsal/testing only; such logs are flagged and `prep.py` skips them)
 - Session scripts and wizard keys: `materials/scripts.md`
 
+Online copy (same-browser setup only): https://sezaiemrekonuk.github.io/AID466-HumanRobotInteraction-Project/ (built with `npx vite build --base ./`, served from the `gh-pages` branch).
+
 ## Run the analysis (Python 3.11+)
 ```bash
 python3.12 -m venv analysis/.venv && source analysis/.venv/bin/activate && pip install -r analysis/requirements.txt
