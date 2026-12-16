@@ -225,7 +225,7 @@ async function run() {
   }
   Object.assign(ctx, { block: 0, condition: '', objectSet: '' })
   screen = 'final'
-  log('QUESTIONNAIRE_SUBMIT', { form: 'final', ...(await final(ui)) })
+  log('QUESTIONNAIRE_SUBMIT', { form: 'final', ...(await final(ui, cfg.blocks.map(b => b.condition))) })
   screen = 'debrief'
   log('QUESTIONNAIRE_SUBMIT', { form: 'debrief', ...(await debrief(ui)) }) // re-consent after the WoZ disclosure
   log('SESSION_END')

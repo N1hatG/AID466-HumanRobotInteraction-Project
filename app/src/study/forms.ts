@@ -90,9 +90,18 @@ export function blockQuestionnaire(h: HTMLElement, n: number) {
   <input type="hidden" name="itemOrder" value="${order}">`)
 }
 
-export const final = (h: HTMLElement) =>
+/** Per condition: how the final page describes the robot, its short label, and the stored preference value (run_all.py). */
+const CHECKED: Record<string, [string, string, string]> = {
+  verbal: ['asked you a question to check which object you meant', 'asked a question', 'Name'],
+  deictic: ['looked and pointed at the object to check which one you meant', 'looked and pointed', 'Look & point'],
+}
+
+/** conditions = the session's block order (config.ts session()), so robot 1 / robot 2 match what the participant saw. */
+export const final = (h: HTMLElement, conditions: string[]) =>
   page(h, `<h1>Last questions</h1>
-  <fieldset><legend>Robot 1 named the object; robot 2 looked and pointed at it (or the other way round). Which behaviour did you prefer?</legend>${radios('preference', ['Name', 'Look & point', 'No preference'])}</fieldset>
+  <fieldset><legend>${conditions.map((c, i) => `Robot ${i + 1} ${CHECKED[c][0]}`).join('; ')}. Which behaviour did you prefer?</legend>
+  ${conditions.map((c, i) => `<label class="opt"><input type="radio" name="preference" value="${CHECKED[c][2]}" required> Robot ${i + 1} (${CHECKED[c][1]})</label>`).join('')}
+  ${radios('preference', ['No preference'])}</fieldset>
   <fieldset><legend>Why?</legend><textarea name="why" rows="3" required></textarea></fieldset>
   <fieldset><legend>Any other comments? (optional)</legend><textarea name="comments" rows="2"></textarea></fieldset>`, 'Finish')
 
