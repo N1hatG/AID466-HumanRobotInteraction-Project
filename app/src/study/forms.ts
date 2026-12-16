@@ -24,15 +24,32 @@ const TLX: [string, string, string, string][] = [
 const radios = (name: string, opts: string[]) =>
   opts.map(o => `<label class="opt"><input type="radio" name="${name}" value="${o}" required> ${o}</label>`).join('')
 
-/** Show a form card; resolves with its answers when submitted. Range sliders must be moved at least once. */
+/** Show a form card; resolves with its answers when submitted. Every required item and every slider (moved at least once)
+ * must be answered: the browser's own validation jumps to the first gap, and all gaps get highlighted. */
 export function page(host: HTMLElement, html: string, button = 'Continue'): Promise<Answers> {
-  host.innerHTML = `<form class="card">${html}<button>${button}</button></form>`
+  host.innerHTML = `<form class="card"><div class="progress" hidden></div>${html}<button>${button}</button></form>`
   const form = host.querySelector('form')!
-  form.querySelectorAll<HTMLInputElement>('input[type=range]').forEach(r => r.addEventListener('input', () => (r.dataset.touched = '1')))
+  const shown = performance.now()
+  form.querySelectorAll<HTMLInputElement>('input[type=range]').forEach(r => {
+    r.setCustomValidity('Please move this slider (any position is fine).')
+    r.addEventListener('input', () => r.setCustomValidity(''))
+  })
+  // Progress on long forms: a question counts as answered when nothing in its fieldset is invalid.
+  const qs = [...form.querySelectorAll('fieldset')].filter(f => f.querySelector('[required], input[type=range]'))
+  const prog = form.querySelector<HTMLElement>('.progress')!
+  const update = () => (prog.textContent = `Answered ${qs.filter(f => f.matches(':valid')).length} of ${qs.length}`)
+  if (qs.length > 5) {
+    prog.hidden = false
+    update()
+    form.addEventListener('input', update)
+  }
+  form.addEventListener('invalid', () => form.classList.add('tried'), true)
+  // No accidental submit: Enter on a radio, checkbox or slider does not send the form (text fields keep Enter).
+  form.addEventListener('keydown', e => e.key === 'Enter' && (e.target as Element).matches('input:not([type=text])') && e.preventDefault())
   return new Promise(resolve =>
     form.addEventListener('submit', e => {
       e.preventDefault()
-      if (form.querySelector('input[type=range]:not([data-touched])')) return alert('Please move every slider.')
+      if (performance.now() - shown < 1000) return // the second click of a double click on the previous page's button
       const a = Object.fromEntries(new FormData(form)) as Answers
       host.innerHTML = ''
       resolve(a)
@@ -53,11 +70,19 @@ export const demographics = (h: HTMLElement) =>
   <fieldset><legend>Field of study / work</legend><input type="text" name="field" required></fieldset>
   <fieldset><legend>How much experience have you had with robots? (1 = none, 5 = a lot)</legend>${radios('robotExp', ['1', '2', '3', '4', '5'])}</fieldset>`)
 
+const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5) // ponytail: biased shuffle; fine for item order
+const sd = ([id, l, r]: string[]) =>
+  `<fieldset class="sd"><span>${l}</span>${[1, 2, 3, 4, 5].map(v => `<input type="radio" name="${id}" value="${v}" required aria-label="${l}–${r}: ${v}">`).join('')}<span>${r}</span></fieldset>`
+
 export function blockQuestionnaire(h: HTMLElement, n: number) {
-  const items = [...GODSPEED].sort(() => Math.random() - 0.5) // ponytail: biased shuffle; fine for item order
-  const order = items.map(i => i[0]).join(',')
+  // Godspeed I–IV rate the robot; V (Perceived Safety) rates the participant's own emotional state (Bartneck et al. 2009).
+  const robot = shuffle(GODSPEED.filter(i => !i[0].startsWith('SAF')))
+  const self = shuffle(GODSPEED.filter(i => i[0].startsWith('SAF')))
+  const order = [...robot, ...self].map(i => i[0]).join(',')
   return page(h, `<h1>About robot ${n}</h1><p>Please rate your impression of the robot you just interacted with.</p>
-  ${items.map(([id, l, r]) => `<fieldset class="sd"><span>${l}</span>${[1, 2, 3, 4, 5].map(v => `<input type="radio" name="${id}" value="${v}" required aria-label="${l}–${r}: ${v}">`).join('')}<span>${r}</span></fieldset>`).join('')}
+  ${robot.map(sd).join('')}
+  <p class="sub">Please rate your emotional state during the interaction with robot ${n}.</p>
+  ${self.map(sd).join('')}
   <h1 style="margin-top:1em">The task</h1>
   ${TLX.map(([id, q, l, r]) => `<fieldset class="tlx"><legend>${q}</legend><input type="range" name="${id}" min="0" max="100" step="5" value="50"><div class="ends"><span>${l}</span><span>${r}</span></div></fieldset>`).join('')}
   <fieldset><legend>How did the robot show which object it thought you meant?</legend>${radios('manip', ['It said the object\'s name', 'It looked and pointed at it', 'I didn\'t notice'])}</fieldset>
