@@ -34,6 +34,6 @@ Not covered by a protocol freeze: no `prereg-v1` tag, no pilot or benchmark logs
 **Numbers (N = 1, descriptive only, not a result):** Godspeed Anthropomorphism V 3.00 / D 2.80, Perceived Intelligence 3.80 / 3.80,
 RTLX 13.3 / 5.8, mean normal-trial latency 7.96 s / 4.25 s, preference Look & point.
 
-**Decision needed (team):** classify P01 as the pilot (protocol not yet frozen; the pointing pipeline and the wizard procedure change
-after it) or keep it as study data (participant experience was as designed). Decide before looking at any further data and record it
-in the Deviations log of `04-study-protocol.md`.
+**Decision (16 Dec): P01 = pilot, not analysed.** Procedural reasons, decided before any further data: protocol not yet frozen;
+pointing pipeline, wizard procedure, explanation pose and manipulation check all changed after it (Deviations log, `04-study-protocol.md`).
+Corrections and commits: `docs/07-agent-log.md` §Corrections after the pilot.
