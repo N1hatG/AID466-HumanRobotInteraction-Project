@@ -85,7 +85,7 @@ export function blockQuestionnaire(h: HTMLElement, n: number) {
   ${self.map(sd).join('')}
   <h1 style="margin-top:1em">The task</h1>
   ${TLX.map(([id, q, l, r]) => `<fieldset class="tlx"><legend>${q}</legend><input type="range" name="${id}" min="0" max="100" step="5" value="50"><div class="ends"><span>${l}</span><span>${r}</span></div></fieldset>`).join('')}
-  <fieldset><legend>How did the robot show which object it thought you meant?</legend>${radios('manip', ['It said the object\'s name', 'It looked and pointed at it', 'I didn\'t notice'])}</fieldset>
+  <fieldset><legend>Before explaining, how did the robot check which object you meant?</legend>${radios('manip', ['It asked me a question', 'It looked and pointed at it', 'Both', "I didn't notice"])}</fieldset>
   <input type="hidden" name="itemOrder" value="${order}">`)
 }
 
