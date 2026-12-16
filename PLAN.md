@@ -1,4 +1,23 @@
-# AID466 plan — 11 days to submission
+# AID466 plan — final phase (presentation Wed 23 Dec, report Wed 30 Dec)
+
+## New schedule (16 Dec, after the instructor's final-project post; rules in docs/00 §Final phase)
+Owners: **D** = Deniz · **N** = Nihat · **S** = Sezai · **AGENT** = Claude Code · **ALL**.
+- [x] **AGENT** Wed 16: P01 (run 13 Dec) moved to `data/raw/`, checked and analysed → findings in `docs/06-session-notes.md`.
+- [ ] **ALL** Wed 16: attend the full Week 1 session (+1 pt); note every question the instructor asks (feeds `report/qa-prep.md`).
+- [ ] **S** Wed 16: decide P01 = pilot or study data (see docs/06); download the LaTeX report template + Beamer example from Piazza into `report/template/`.
+- [ ] **AGENT/S** Thu 17: merge the perception fix (per-trial feature logging + robust pointing window), re-check with `?simcam=1` and a real camera.
+- [ ] **D** Thu 17: pointing benchmark P81–P83 (`?bench=1`) on the session laptop, at the study distance → success rate for the instructor's question.
+- [ ] **ALL** Thu 17: `git tag prereg-v1 && git push --tags` before the next real participant; Deviations log updated.
+- [ ] **D** Book participants Fri 18 – Mon 21 (aim ≥ 12 = 3 per sequence; stop on Mon 21 whatever N is: a date-based stopping rule, decided before seeing results).
+- [ ] **ALL** Fri 18 – Mon 21: sessions (experimenter / wizard / tech monitor), `python analysis/prep.py` after each day, read its warnings.
+- [ ] **N** By Mon 21: demo video (Group 5 checklist in docs/00), 1–2 min MP4 + ≤ 5 min version; team member as participant.
+- [ ] **S** Tue 22: `run_all.py` on real data → slides (contribution slide, pilot → corrections → re-run, ROS justification, backup Q&A slides) → rehearse 3 × 3:20 with a timer.
+- [ ] **ALL** Wed 23: present (slot 7); slides + MP4 on USB + second device; write down every question and comment verbatim.
+- [ ] **S** Thu 24 – Tue 29: report on the course template (≤ 8 pages) incl. Response to Presentation Feedback; contribution statement = contribution slide.
+- [ ] **S** Wed 30 (aim Tue 29): upload Group05_Report.pdf, Group05_Slides, Group05_Code.zip (or GitHub link), Group05_Video.mp4 (or Drive link).
+
+---
+# Earlier plan (kept for reference)
 
 ## Sat 12 Dec — readiness pass (AGENT)
 - [x] **AGENT** Merged PR #1 (calibration/perception hardening); TTS watchdog; camera loads during consent; per-run backups.

@@ -17,7 +17,10 @@ A participant points at one of 5 objects on a table in a **simulated, on-screen 
 `docs/01-proposal-original.md` is the old proposal (reference only; the docs above supersede it). `Lecture8.pdf` is the source lecture.
 
 ## Hard deadline
-**Report (3 pages excl. refs, PDF) + slides (≤ 10 MB) + video link (≤ 50 MB): Sun 13 Dec 2026, 23:59** (HADİ). Late = −30 %/day. Presentations from Mon 14 Dec, 10 min. Every plan choice must fit this. When in doubt, cut scope (the tiers are in PLAN.md), never the deadline.
+*Updated 16 Dec from the instructor's final-project post (full text in `docs/00-course-requirements.md` §Final phase; it supersedes the old 13 Dec deadline).*
+- **Presentation: Wed 23 Dec 2026, in class (Week 2, slot 7 of 10).** 10 min talk incl. a 1–2 min demo video + 5 min oral-exam questions; every member presents ≈ 3:20; stopped at 12:00. Stay to the end of the session (+2), attend Week 1 on 16 Dec fully (+1).
+- **Final report + slides + code + video: Wed 30 Dec 2026, 23:59** (HADİ). Course LaTeX template, ≤ 8 pages main text, PDF only. Late = −1 point per started day; > 3 days late = not graded.
+Every plan choice must fit these. When in doubt, cut scope (the tiers are in PLAN.md), never the deadline.
 
 ## Repository layout (target)
 ```
@@ -50,6 +53,6 @@ python analysis/run_all.py --data data/fake --out /tmp/fake-check        # test 
 - **Privacy:** never store webcam frames or audio. Participant IDs only (P01…). No names in logs or the repo.
 - Use the timing definitions and event names from `03-system-design.md`, so the analysis scripts and the app agree.
 - The app must run on a normal laptop in Chrome with no backend (BroadcastChannel between the two windows; logs auto-download + localStorage backup).
-- Keep the report at ≤ 3 pages. Required items: graphical abstract, code link, video link, presentation link, who-did-what.
+- Report: course LaTeX template, ≤ 8 pages main text, fonts/margins unchanged. Required: "Response to Presentation Feedback" section, contribution statement matching the contribution slide, why no ROS, code/video links, no personal data in any file.
 - When a step needs a human (running sessions, recording video, uploading to HADİ, messaging people), give Sezai a short checklist instead of guessing.
 - Commit after each finished task with a clear message. Tick the PLAN.md checkboxes.

@@ -1,6 +1,6 @@
 # Report, video and presentation plan
 
-All three are uploaded together by **Sun 13 Dec 23:59** (−30 % per day late). Report = 30 %, presentation = 60 %.
+> **Superseded 16 Dec:** presentation Wed 23 Dec; report (course LaTeX template, ≤ 8 pages main text, Response to Presentation Feedback section), slides, code and video due Wed 30 Dec 23:59. Rules and rubric: `docs/00-course-requirements.md` §Final phase. The page budget below was for the old 3-page limit; re-plan it on the template.
 
 ## Report — max 3 pages excluding references (PDF)
 No official template yet (Piazza @22). Default: 2-column IEEE conference style (LaTeX `IEEEtran`, compiled in Overleaf), which fits the most content into 3 pages. Source lives in `report/`.
