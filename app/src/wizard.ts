@@ -45,7 +45,8 @@ const logEl = document.querySelector<HTMLElement>('#log')!
 const pad = document.querySelector<HTMLElement>('#pad')!
 let lastStatus = 0
 const lines: string[] = []
-const mirror: Record<string, unknown[]> = {} // second log backup, on this device
+const mirror: Record<string, unknown[]> = {} // second log backup, on this device, one per run
+const run: Record<string, string> = {} // PID → its current run: PID + wall time of its first event, so a restart never overwrites
 
 for (const [k, label] of KEYS) {
   const b = Object.assign(document.createElement('button'), { textContent: label })
@@ -62,10 +63,10 @@ addEventListener('keydown', e => {
 listen(d => {
   if (d.type === 'log') {
     const e = d.e
-    if (e.event === 'SESSION_START') mirror[e.pid] = []
-    ;(mirror[e.pid] ??= []).push(e)
+    if (e.event === 'SESSION_START' || !run[e.pid]) run[e.pid] = `${e.pid}-${e.wall.slice(0, 19).replace(/\D/g, '')}`
+    ;(mirror[run[e.pid]] ??= []).push(e)
     try {
-      localStorage.setItem(`aid466-wizard-${e.pid}`, JSON.stringify(mirror[e.pid]))
+      localStorage.setItem(`aid466-wizard-${run[e.pid]}`, JSON.stringify(mirror[run[e.pid]]))
     } catch {} // storage full: the participant laptop's downloads are the main record
     lines.unshift(`${(e.t / 1000).toFixed(2).padStart(9)}  b${e.block} t${e.trial}  ${e.event.padEnd(20)} ${JSON.stringify(e.data).slice(0, 90)}`)
     logEl.textContent = lines.slice(0, 14).join('\n')
