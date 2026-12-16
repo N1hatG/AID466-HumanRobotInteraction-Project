@@ -103,6 +103,7 @@ export const final = (h: HTMLElement, conditions: string[]) =>
   ${conditions.map((c, i) => `<label class="opt"><input type="radio" name="preference" value="${CHECKED[c][2]}" required> Robot ${i + 1} (${CHECKED[c][1]})</label>`).join('')}
   ${radios('preference', ['No preference'])}</fieldset>
   <fieldset><legend>Why?</legend><textarea name="why" rows="3" required></textarea></fieldset>
+  <fieldset><legend>Which hand did you point with?</legend>${radios('hand', ['Left', 'Right', 'Both'])}</fieldset>
   <fieldset><legend>Any other comments? (optional)</legend><textarea name="comments" rows="2"></textarea></fieldset>`, 'Finish')
 
 export const debrief = (h: HTMLElement) =>
