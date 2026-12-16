@@ -13,7 +13,10 @@ legend { font-weight: 600; padding: 0; }
 .sd span:last-child { padding-left: .5em; }
 .sd input { width: 1.2em; height: 1.2em; justify-self: center; }
 .tlx input[type=range] { width: 100%; }
-.tlx .ends { display: flex; justify-content: space-between; font-size: .8rem; color: #616e7c; }
+.tlx .ends { display: flex; justify-content: space-between; font-size: .9rem; color: #3e4c59; }
+.progress { position: fixed; right: 16px; bottom: 16px; z-index: 1; background: #1f2933; color: #fff; padding: .35em .9em; border-radius: 999px; font-size: .9rem; }
+.sub { font-weight: 600; margin: 1.2em 0 .2em; }
+.tried fieldset:invalid { background: #fff4e5; box-shadow: inset 3px 0 #f59e0b; }
 label.opt { display: block; margin: .3em 0; }
 textarea, select, input[type=text] { font: inherit; width: 100%; padding: .4em; }
 #cursor { position: fixed; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #d62828; pointer-events: none; display: none; z-index: 20; }

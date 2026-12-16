@@ -143,7 +143,8 @@ async function runBlock(n: number, b: Block) {
   screen = 'instructions'
   await info(ui, n === 0
     ? `<h1>Practice</h1><p>A yellow ring will briefly show one object. <b>Point at that object with your hand</b> and ask the robot about it, for example <i>"What does this one do?"</i>. Then wait for the robot.</p>`
-    : `<h1>Robot ${n}</h1><p>Same task: when the yellow ring shows an object, <b>point at it</b> and ask the robot about it in your own words. If the robot asks you something, answer it out loud.</p>`)
+    : `<h1>Robot ${n}</h1><p>Same task: when the yellow ring shows an object, <b>point at it</b> and ask the robot about it in your own words.</p>
+      <p>Before it explains, this robot will first show you which object it thinks you mean. <b>If it asks you something, answer out loud</b> (for example <i>"Yes"</i> or <i>"No, the other one"</i>). If it has the wrong object, tell it.</p>`)
   screen = 'trials'
   endBlock = false
   const names = world.names()
@@ -162,11 +163,12 @@ async function runBlock(n: number, b: Block) {
 
 async function run() {
   screen = 'start'
-  const { pid } = await page(ui, `<h1>Experimenter setup</h1><p>Participant ID (P01…P99). Open <code>wizard.html</code> in a second window first.</p>
-    <input type="text" name="pid" pattern="P\\d{2}" required placeholder="P01">`, 'Begin')
+  const { pid, wizard } = await page(ui, `<h1>Experimenter setup</h1><p>Open <code>wizard.html</code> in a second window first.</p>
+    <fieldset><legend>Participant ID (P01…P99)</legend><input type="text" name="pid" pattern="P\\d{2}" required placeholder="P01"></fieldset>
+    <fieldset><legend>Wizard ID (W1…W9, from the session sheet)</legend><input type="text" name="wizard" pattern="W\\d" required placeholder="W1"></fieldset>`, 'Begin')
   const cfg = session(pid)
   Object.assign(ctx, { pid, seq: cfg.seq })
-  log('SESSION_START', { blocks: cfg.blocks, voice: voice?.name ?? null, mode: BENCH ? 'bench' : DEMO ? 'demo' : 'study', simcam: q.has('simcam'), ua: navigator.userAgent })
+  log('SESSION_START', { wizard, blocks: cfg.blocks, voice: voice?.name ?? null, mode: BENCH ? 'bench' : DEMO ? 'demo' : 'study', simcam: q.has('simcam'), ua: navigator.userAgent })
 
   const overlay = DEMO || BENCH || q.has('cursor')
   hud.hidden = !overlay
@@ -224,9 +226,9 @@ async function run() {
   }
   Object.assign(ctx, { block: 0, condition: '', objectSet: '' })
   screen = 'final'
-  log('QUESTIONNAIRE_SUBMIT', { form: 'final', ...(await final(ui)) })
+  log('QUESTIONNAIRE_SUBMIT', { form: 'final', ...(await final(ui, cfg.blocks.map(b => b.condition))) })
   screen = 'debrief'
-  await debrief(ui)
+  log('QUESTIONNAIRE_SUBMIT', { form: 'debrief', ...(await debrief(ui)) }) // re-consent after the WoZ disclosure
   log('SESSION_END')
   download('session')
   screen = 'done'

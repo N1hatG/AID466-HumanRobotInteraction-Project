@@ -1,6 +1,7 @@
 // Wizard panel: sends keys to the participant view and shows its state (docs/03 §Trial state machine).
 // Keys or the on-screen buttons (a phone or second laptop works too, see src/bus.ts).
 import { listen, send } from './bus.ts'
+import { session } from './study/config.ts'
 
 const CONF_MIN = 0.6 // = perception.ts CONF_MIN
 const KEYS: [string, string][] = [
@@ -17,6 +18,12 @@ const HINT: Record<string, string> = {
   EXPLAIN: 'Robot is explaining. Press <b>N</b> only if they object.',
   REPAIR: 'Robot asked "Which one?" When they point again press <b>1–5</b> (or <b>Space</b> if the green object is already right).',
   DONE: 'Trial finished. Wait for the next ring.',
+}
+/** What N does right now (trial.ts key()); anything not listed: nothing. N cannot be undone. */
+const N_NOW: Record<string, string> = {
+  WAIT_REPLY: 'robot asks "Sorry, which one did you mean?"',
+  HOLD: 'robot stops pointing and asks "Sorry, which one did you mean?"',
+  EXPLAIN: '<b>robot stops the explanation</b> and asks "Sorry, which one did you mean?" Only for a clear spoken "no".',
 }
 /** Between trials: what the participant is doing. */
 const SCREEN: Record<string, string> = {
@@ -38,7 +45,8 @@ const logEl = document.querySelector<HTMLElement>('#log')!
 const pad = document.querySelector<HTMLElement>('#pad')!
 let lastStatus = 0
 const lines: string[] = []
-const mirror: Record<string, unknown[]> = {} // second log backup, on this device
+const mirror: Record<string, unknown[]> = {} // second log backup, on this device, one per run
+const run: Record<string, string> = {} // PID → its current run: PID + wall time of its first event, so a restart never overwrites
 
 for (const [k, label] of KEYS) {
   const b = Object.assign(document.createElement('button'), { textContent: label })
@@ -55,10 +63,10 @@ addEventListener('keydown', e => {
 listen(d => {
   if (d.type === 'log') {
     const e = d.e
-    if (e.event === 'SESSION_START') mirror[e.pid] = []
-    ;(mirror[e.pid] ??= []).push(e)
+    if (e.event === 'SESSION_START' || !run[e.pid]) run[e.pid] = `${e.pid}-${e.wall.slice(0, 19).replace(/\D/g, '')}`
+    ;(mirror[run[e.pid]] ??= []).push(e)
     try {
-      localStorage.setItem(`aid466-wizard-${e.pid}`, JSON.stringify(mirror[e.pid]))
+      localStorage.setItem(`aid466-wizard-${run[e.pid]}`, JSON.stringify(mirror[run[e.pid]]))
     } catch {} // storage full: the participant laptop's downloads are the main record
     lines.unshift(`${(e.t / 1000).toFixed(2).padStart(9)}  b${e.block} t${e.trial}  ${e.event.padEnd(20)} ${JSON.stringify(e.data).slice(0, 90)}`)
     logEl.textContent = lines.slice(0, 14).join('\n')
@@ -70,6 +78,15 @@ listen(d => {
   const target = names.indexOf(d.target)
   const ok = d.perceptionGuess != null && d.perceptionGuess === d.target && d.perceptionConf >= CONF_MIN
   const inTrial = d.state !== '-'
+  // The ringed object, from the same per-PID order the participant view uses (practice: main.ts runBlock(0, [0, 1])).
+  const cued = inTrial ? (d.block ? session(d.pid).blocks[d.block - 1].order : [0, 1])[d.trial - 1] : -1
+  const key = (i: number) => `<b>${i + 1} ${names[i]}</b>`
+  const early = d.state === 'IDLE' || d.state === 'PROCESSING' // the target can still change what the robot confirms
+  const off = inTrial && target !== cued
+    ? d.errorTrial && early
+      ? `<div class="warn">ERROR TRIAL: you selected ${key(target)}, the ring was on ${key(cued)}. The wrong object will be built on ${names[target]}. Press <b>${cued + 1}</b> now unless they clearly pointed at ${names[target]}.</div>`
+      : `<div class="caution">Selected ${key(target)} ≠ ringed ${key(cued)}. Fine only if they really pointed there${early ? `; else press <b>${cued + 1}</b>` : ''}.</div>`
+    : ''
   w.innerHTML = `
     <table><tr><td>PID</td><td><b>${d.pid || '-'}</b> (${d.seq || '-'})</td><td>Screen</td><td>${d.screen}</td><td>Camera</td><td>${d.cam}</td></tr>
     <tr><td>Block</td><td>${d.block} · <b>${d.condition || '-'}</b> · ${d.objectSet || '-'}</td><td>Trial</td><td>${d.trial || '-'}</td></tr></table>
@@ -77,9 +94,11 @@ listen(d => {
     ${d.backupOk === false ? '<div class="warn">Participant laptop backup storage is full: make sure the downloads arrive.</div>' : ''}
     <div class="state">${d.state}</div>
     <div class="hint">${inTrial ? HINT[d.state] ?? '' : SCREEN[d.screen] ?? ''}</div>
-    ${d.errorTrial && inTrial ? `<div class="err">Error trial (on purpose): the robot will confirm <b>${d.robot}</b>, not their object. Just react to what they say.</div>` : ''}
-    ${d.state === 'IDLE' && !d.wizardPressed ? '<div class="warn">Press 1–5 for the object they point at</div>' : ''}
-    <div>${names.map((n, i) => `<span class="obj ${i === target ? 't' : ''}">${i + 1} ${n}</span>`).join('')}</div>
+    ${d.errorTrial && inTrial && d.robot !== d.target ? `<div class="err">Error trial (on purpose): the robot will confirm <b>${d.robot}</b>, not their object. Just react to what they say.</div>` : ''}
+    ${off}
+    ${d.state === 'IDLE' && !d.wizardPressed && !off ? `<div class="note">Pre-filled: ${key(cued)} (ringed). Press 1–5 only if they point at another object.</div>` : ''}
+    ${inTrial ? `<div class="nline">N now → ${(d.condition !== 'practice' && N_NOW[d.state]) || 'nothing'}</div>` : ''}
+    <div>${names.map((n, i) => `<span class="obj ${i === target ? 't' : ''} ${i === cued ? 'c' : ''}">${i + 1} ${n}${i === cued ? ' ◯' : ''}</span>`).join('')}</div>
     ${inTrial ? `<p>Perception guess: <b>${d.perceptionGuess ?? '—'}</b> (${d.perceptionConf}) ·
       ${ok ? '<b style="color:#4ade80">perception OK</b>' : '<b style="color:#fb923c">WoZ fallback: check target</b>'}</p>` : ''}`
 })
