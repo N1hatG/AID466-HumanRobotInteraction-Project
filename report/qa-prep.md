@@ -213,8 +213,7 @@ effects on perceived anthropomorphism are mixed [Huang, Admoni]".
 - **Code.** `analysis/power.py:9-18`. The MDE values are roots of the same `power()` function.
 - **Output** (run 16 Dec): d_z 0.5 → **N = 34**; 0.6 → 24; 0.7 → 19; 0.8 → 15; 1.0 → 10; 1.5 → 6. Power at N = 5:
   .14, .18, .23, **.28**, .40, .71.
-  **MDE at 80 % power:** N 5 → **d_z 1.68**; N 8 → **1.16**; N 12 → **0.89**; N 16 → **0.75**. (docs/04 and report.tex print
-  1.69 for N 5: `power.py` gives 1.682, so round it to 1.68.)
+  **MDE at 80 % power:** N 5 → **d_z 1.68**; N 8 → **1.16**; N 12 → **0.89**; N 16 → **0.75** (printed by `python analysis/power.py`).
   This is power for a t-test; the Wilcoxon needs roughly 5 % more people (asymptotic relative efficiency ≈ 0.955), so about 36.
 
 ---

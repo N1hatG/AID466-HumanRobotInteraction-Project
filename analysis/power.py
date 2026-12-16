@@ -3,7 +3,7 @@
 python analysis/power.py
 """
 import numpy as np
-from scipy import stats
+from scipy import optimize, stats
 
 
 def power(n, dz, alpha=.05, sides=2):
@@ -16,3 +16,5 @@ if __name__ == '__main__':
     for dz in (0.5, 0.6, 0.7, 0.8, 1.0, 1.5):
         n = next(n for n in range(3, 200) if power(n, dz) >= .8)
         print(f'd_z = {dz}: N = {n} (power at N=5: {power(5, dz):.2f})')
+    for n in (5, 8, 12, 16):  # sensitivity: smallest d_z detectable with 80 % power at the N we can reach
+        print(f'N = {n}: MDE d_z = {optimize.brentq(lambda d: power(n, d) - .8, .1, 2):.2f}')
