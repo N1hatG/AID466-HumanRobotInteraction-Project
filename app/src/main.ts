@@ -143,7 +143,8 @@ async function runBlock(n: number, b: Block) {
   screen = 'instructions'
   await info(ui, n === 0
     ? `<h1>Practice</h1><p>A yellow ring will briefly show one object. <b>Point at that object with your hand</b> and ask the robot about it, for example <i>"What does this one do?"</i>. Then wait for the robot.</p>`
-    : `<h1>Robot ${n}</h1><p>Same task: when the yellow ring shows an object, <b>point at it</b> and ask the robot about it in your own words. If the robot asks you something, answer it out loud.</p>`)
+    : `<h1>Robot ${n}</h1><p>Same task: when the yellow ring shows an object, <b>point at it</b> and ask the robot about it in your own words.</p>
+      <p>Before it explains, this robot will first show you which object it thinks you mean. <b>If it asks you something, answer out loud</b> (for example <i>"Yes"</i> or <i>"No, the other one"</i>). If it has the wrong object, tell it.</p>`)
   screen = 'trials'
   endBlock = false
   const names = world.names()
