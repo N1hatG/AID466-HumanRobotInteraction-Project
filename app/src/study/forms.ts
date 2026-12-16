@@ -12,13 +12,14 @@ const GODSPEED: [string, string, string][] = [
   ['INT4', 'Unintelligent', 'Intelligent'], ['INT5', 'Foolish', 'Sensible'],
   ['SAF1', 'Anxious', 'Relaxed'], ['SAF2', 'Agitated', 'Calm'], ['SAF3', 'Quiescent', 'Surprised'],
 ]
+// NASA-TLX rating-scale questions and anchors verbatim (NASA Task Load Index form; Hart 2006 for the raw, unweighted use).
 const TLX: [string, string, string, string][] = [
-  ['TLX_MENTAL', 'Mental demand: how mentally demanding was the task?', 'Very low', 'Very high'],
-  ['TLX_PHYSICAL', 'Physical demand: how physically demanding was the task?', 'Very low', 'Very high'],
-  ['TLX_TEMPORAL', 'Temporal demand: how hurried or rushed was the pace?', 'Very low', 'Very high'],
-  ['TLX_PERFORMANCE', 'Performance: how successful were you in doing what you were asked?', 'Perfect', 'Failure'],
-  ['TLX_EFFORT', 'Effort: how hard did you have to work?', 'Very low', 'Very high'],
-  ['TLX_FRUSTRATION', 'Frustration: how insecure, irritated or stressed were you?', 'Very low', 'Very high'],
+  ['TLX_MENTAL', 'Mental Demand: How mentally demanding was the task?', 'Very Low', 'Very High'],
+  ['TLX_PHYSICAL', 'Physical Demand: How physically demanding was the task?', 'Very Low', 'Very High'],
+  ['TLX_TEMPORAL', 'Temporal Demand: How hurried or rushed was the pace of the task?', 'Very Low', 'Very High'],
+  ['TLX_PERFORMANCE', 'Performance: How successful were you in accomplishing what you were asked to do?', 'Perfect', 'Failure'],
+  ['TLX_EFFORT', 'Effort: How hard did you have to work to accomplish your level of performance?', 'Very Low', 'Very High'],
+  ['TLX_FRUSTRATION', 'Frustration: How insecure, discouraged, irritated, stressed, and annoyed were you?', 'Very Low', 'Very High'],
 ]
 
 const radios = (name: string, opts: string[]) =>
