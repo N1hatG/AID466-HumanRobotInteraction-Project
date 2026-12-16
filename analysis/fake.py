@@ -26,7 +26,8 @@ def session(n, rnd):
 
     log('SESSION_START', mode='study', fake=True)
     log('QUESTIONNAIRE_SUBMIT', 5000, form='demographics', age='21-23', field='FAKE', robotExp=str(rnd.randint(1, 5)))
-    log('CALIB_DONE', 30000, calibAcc=round(rnd.uniform(0.6, 1), 2), skipped=False)
+    acc = round(rnd.uniform(0.6, 1), 2)
+    log('CALIB_DONE', 30000, calibAcc=acc, calibAccHeldOut=round(acc - rnd.uniform(0, 0.2), 2), skipped=False)
     lift = rnd.gauss(0.5, 0.6)  # synthetic per-person deictic effect
     for b, (cond, s) in enumerate(SEQ[n % 4], 1):
         names = S1 if s == 'S1' else S2
