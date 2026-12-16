@@ -12,6 +12,9 @@ const K = +(new URLSearchParams(location.search).get('k') ?? 0.25)
 const CURL = +(new URLSearchParams(location.search).get('curl') ?? 2)
 /** ?simcam=1: no webcam, the mouse position stands in for the fingertip. For testing the flow only; logged as delegate 'SIM'. */
 const SIM = new URLSearchParams(location.search).has('simcam')
+/** Frames farther than this many pooled calibration SDs from every slot give no prediction; ?rej=0 = off (review 16 Dec).
+ *  Off by default in SIM: a still mouse calibrates to SD ≈ 0, so any later offset would be rejected. */
+const REJ = +(new URLSearchParams(location.search).get('rej') ?? (SIM ? 0 : 3)) || Infinity
 /** Vote share needed to accept the estimate; below it (or no hand) the wizard's target is used: WoZ fallback. */
 export const CONF_MIN = 0.6
 /** Vote window, and how far before QUERY_END it may end (the hand often drops before the question ends). */
@@ -55,7 +58,7 @@ export const perception = {
   async start(cursor?: HTMLElement, screenOf?: (i: number) => [number, number] | null) {
     /** Classify the latest feature and keep LOOKBACK + WIN of picks for the vote and the diagnostics. */
     const track = (now: number, ps: Pose) => {
-      const i = nearest(centroids, feature, scale)
+      const i = nearest(centroids, feature, scale, REJ)
       picks.push({ t: now, i, f: feature, pose: ps })
       picks = picks.filter(p => now - p.t < LOOKBACK + WIN)
       if (cursor) {
@@ -160,7 +163,7 @@ export const perception = {
 
   /** Held-out accuracy of the last calibration (heldOutAcc), or null. */
   calibHeldOut: null as number | null,
-  params: { k: K, curlMin: CURL, winMs: WIN, lookbackMs: LOOKBACK, confMin: CONF_MIN },
+  params: { k: K, curlMin: CURL, rejectSD: REJ === Infinity ? null : REJ, winMs: WIN, lookbackMs: LOOKBACK, confMin: CONF_MIN },
 
   /** Cue each of n slots; participant points at it for ~2 s. Returns training accuracy (share of frames classified right); sets calibHeldOut. */
   async calibrate(
@@ -199,7 +202,7 @@ export const perception = {
     if (frames.some(f => f.length < 3)) return null
     centroids = frames.map(medianPoint)
     scale = spread(frames, centroids)
-    this.calibHeldOut = heldOutAcc(frames)
-    return accuracy(frames, frames) // resubstitution: same frames as the centroids, so optimistic (see calibHeldOut)
+    this.calibHeldOut = heldOutAcc(frames, REJ) // the in-study classifier, incl. distance rejection
+    return accuracy(frames, frames) // resubstitution, no rejection (unchanged ≥ 80 % repeat rule); optimistic, see calibHeldOut
   },
 }

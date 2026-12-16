@@ -104,3 +104,11 @@ test('H3: held-out calibration accuracy is below resubstitution when the hand dr
   assert.equal(accuracy(clean, clean), 1)
   assert.equal(heldOutAcc(clean), 1)
 })
+
+test('nearest maxD: a resting hand past the right-most centroid is no prediction, not slot 4 (review 16 Dec)', () => {
+  const c: P[] = [[0.332, 0.776], [0.441, 0.777], [0.576, 0.732], [0.681, 0.728], [0.848, 0.649]] // P01 calibration medians
+  const s: P = [0.015, 0.04] // plausible pooled SD (P01 did not log it)
+  assert.equal(nearest(c, [0.95, 0.92], s), 4) // P01 signature: everything right of slot 4 wins slot 4
+  assert.equal(nearest(c, [0.95, 0.92], s, 3), null)
+  assert.equal(nearest(c, [0.585, 0.75], s, 3), 2) // real pointing near a centroid is kept
+})

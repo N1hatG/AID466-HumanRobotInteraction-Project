@@ -2,13 +2,14 @@
 export type P = [number, number]
 export interface Pt3 { x: number; y: number; z?: number }
 
-/** Index of the nearest centroid (distance per axis divided by s), or null when there is no feature or no calibration. */
-export function nearest(centroids: P[] | null, f: P | null, s: P = [1, 1]): number | null {
+/** Index of the nearest centroid (distance per axis divided by s), or null when there is no feature, no calibration,
+ *  or the frame is farther than maxD (scaled units, i.e. SDs) from every centroid, e.g. a resting hand off to the side. */
+export function nearest(centroids: P[] | null, f: P | null, s: P = [1, 1], maxD = Infinity): number | null {
   if (!centroids?.length || !f) return null
   const d = (c: P) => Math.hypot((c[0] - f[0]) / s[0], (c[1] - f[1]) / s[1])
   let best = 0
   centroids.forEach((c, i) => d(c) < d(centroids[best]) && (best = i))
-  return best
+  return d(centroids[best]) <= maxD ? best : null
 }
 
 /** Pooled within-slot SD per axis: noisy axes (usually vertical) count less in nearest(). */
@@ -70,15 +71,15 @@ export function recentVote(picks: { t: number; i: number | null }[], now: number
   return { ...inWin(now), end: now }
 }
 
-/** Share of test frames classified as their own slot by centroids + spread fitted on train. */
-export function accuracy(train: P[][], test: P[][]): number {
+/** Share of test frames classified as their own slot by centroids + spread fitted on train (rejected frames count as wrong). */
+export function accuracy(train: P[][], test: P[][], maxD = Infinity): number {
   const c = train.map(medianPoint), s = spread(train, c)
-  const hits = test.flatMap((f, i) => f.map(p => nearest(c, p, s) === i))
+  const hits = test.flatMap((f, i) => f.map(p => nearest(c, p, s, maxD) === i))
   return hits.filter(Boolean).length / hits.length
 }
 
 /** Calibration accuracy without resubstitution: fit on the first half (in time) of each slot's frames, test on the second, and vice versa. */
-export function heldOutAcc(frames: P[][]): number {
+export function heldOutAcc(frames: P[][], maxD = Infinity): number {
   const a = frames.map(f => f.slice(0, f.length >> 1)), b = frames.map(f => f.slice(f.length >> 1))
-  return (accuracy(a, b) + accuracy(b, a)) / 2
+  return (accuracy(a, b, maxD) + accuracy(b, a, maxD)) / 2
 }
