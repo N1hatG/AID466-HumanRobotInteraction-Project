@@ -63,7 +63,7 @@ def session(n, rnd):
         base = 3.2 + (lift if cond == 'deictic' else 0)
         ans = {f'{g}{j}': str(min(5, max(1, round(rnd.gauss(base, 0.8))))) for g in GS for j in range(1, N_ITEMS[g] + 1)}
         ans.update({f'TLX_{x}': str(rnd.randrange(0, 101, 5)) for x in ['MENTAL', 'PHYSICAL', 'TEMPORAL', 'PERFORMANCE', 'EFFORT', 'FRUSTRATION']})
-        ans['manip'] = "It said the object's name" if cond == 'verbal' else 'It looked and pointed at it'
+        ans['manip'] = "It asked me a question" if cond == 'verbal' else 'It looked and pointed at it'
         log('QUESTIONNAIRE_SUBMIT', 120000, form='block', **ans)
         log('BLOCK_END')
     ctx.update(block=0, condition='', objectSet='')
