@@ -129,6 +129,27 @@ test('deictic error trial not noticed: explains the wrong object, detected = fal
   assert.equal(h.log.at(-1)!.data!.detected, false)
 })
 
+test('error object comes from the cue, not a wizard mis-key (P01)', async () => {
+  const h = harness({ condition: 'verbal', error: true, cued: 0 }) // cue = gear
+  h.trial.key('2') // wizard presses pulley by mistake
+  h.trial.key(' ')
+  await h.until(() => h.trial.state === 'WAIT_REPLY')
+  assert.equal(h.log.find(l => l.event === 'CONFIRM_START')!.data!.robotTarget, 'pulley') // neighbour of gear
+})
+
+test('N during the deictic gesture counts as an objection', async () => {
+  const h = harness({ condition: 'deictic', error: true, cued: 1 })
+  h.trial.key(' ')
+  await h.until(() => h.trial.state === 'CONFIRM')
+  h.trial.key('n')
+  await h.until(() => h.trial.state === 'REPAIR')
+  assert.equal(h.log.find(l => l.event === 'REPLY_NO')!.data!.during, 'CONFIRM')
+  h.trial.key('n') // ignored while waiting for the re-point
+  h.trial.key(' ')
+  await h.until(() => h.trial.state === 'DONE')
+  assert.equal(h.log.filter(l => l.event === 'REPLY_NO').length, 1)
+})
+
 test('practice: no confirmation, N ignored', async () => {
   const h = harness({ condition: 'practice', names: SETS.P, cued: 0 })
   h.trial.key(' ')

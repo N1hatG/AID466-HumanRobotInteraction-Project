@@ -35,6 +35,7 @@ export class Trial {
   private finish!: () => void
   private epoch = 0 // bumped on interrupt; stale async continuations check it and stop
   private repaired = false
+  private repairing = false // robot is asking "which one?"; N is ignored until it finishes
   private noCount = 0
   private prompt = ''
   readonly cfg: TrialCfg
@@ -47,8 +48,9 @@ export class Trial {
     this.done = new Promise(r => (this.finish = r))
   }
 
+  /** Error trials confirm the neighbour of the CUED object, so a wizard mis-key can't move the error (P01). */
   get robotTarget() {
-    return this.cfg.error && !this.repaired ? neighbour(this.target, this.cfg.names.length) : this.target
+    return this.cfg.error && !this.repaired ? neighbour(this.cfg.cued, this.cfg.names.length) : this.target
   }
 
   private name = (i: number) => this.cfg.names[i]
@@ -67,7 +69,7 @@ export class Trial {
     } else if (k === 'y' && state === 'WAIT_REPLY') {
       this.fx.log('REPLY_YES')
       this.explain(this.robotTarget)
-    } else if (k === 'n' && this.cfg.condition !== 'practice' && ['WAIT_REPLY', 'HOLD', 'EXPLAIN'].includes(state)) {
+    } else if (k === 'n' && this.cfg.condition !== 'practice' && (['WAIT_REPLY', 'HOLD', 'EXPLAIN'].includes(state) || (state === 'CONFIRM' && !this.repairing))) {
       this.fx.log('REPLY_NO', { during: state })
       this.noCount++
       this.repair()
@@ -128,11 +130,13 @@ export class Trial {
     this.interrupt()
     const e = this.epoch
     this.repaired = true
+    this.repairing = true
     this.state = 'CONFIRM' // robot speaking; keys other than 1-5/e ignored until REPAIR
     this.fx.log('REPAIR_START')
     this.prompt = SAY.repair
     // the deictic robot is still pointing; it lowers its arm while asking
     await Promise.all([this.fx.say(this.prompt), this.cfg.condition === 'deictic' ? this.fx.reset() : null])
+    this.repairing = false
     if (e !== this.epoch) return
     this.state = 'REPAIR' // wait for the participant to point again; wizard presses 1-5 or SPACE
   }
@@ -140,11 +144,11 @@ export class Trial {
   private async explain(i: number) {
     const e = this.epoch
     this.state = 'EXPLAIN'
-    await this.fx.say(EXPLANATIONS[this.name(i)], () => this.fx.log('EXPLAIN_START', { object: this.name(i) }))
+    // Both conditions explain from the neutral pose (looking at the participant): the deictic robot lowers its
+    // arm as it starts talking, the verbal robot's reset is a no-op motion. Only the confirmation differs.
+    await Promise.all([this.fx.say(EXPLANATIONS[this.name(i)], () => this.fx.log('EXPLAIN_START', { object: this.name(i) })), this.fx.reset()])
     if (e !== this.epoch) return
     this.fx.log('EXPLAIN_END')
-    await this.fx.reset() // same in every condition (a no-op motion when already neutral)
-    if (e !== this.epoch) return
     this.end()
   }
 
