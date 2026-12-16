@@ -99,7 +99,7 @@ const CHECKED: Record<string, [string, string, string]> = {
 /** conditions = the session's block order (config.ts session()), so robot 1 / robot 2 match what the participant saw. */
 export const final = (h: HTMLElement, conditions: string[]) =>
   page(h, `<h1>Last questions</h1>
-  <fieldset><legend>${conditions.map((c, i) => `Robot ${i + 1} ${CHECKED[c][0]}`).join('; ')}. Which behaviour did you prefer?</legend>
+  <fieldset><legend>${conditions.map((c, i) => `${i ? 'robot' : 'Robot'} ${i + 1} ${CHECKED[c][0]}`).join('; ')}. Which behaviour did you prefer?</legend>
   ${conditions.map((c, i) => `<label class="opt"><input type="radio" name="preference" value="${CHECKED[c][2]}" required> Robot ${i + 1} (${CHECKED[c][1]})</label>`).join('')}
   ${radios('preference', ['No preference'])}</fieldset>
   <fieldset><legend>Why?</legend><textarea name="why" rows="3" required></textarea></fieldset>
