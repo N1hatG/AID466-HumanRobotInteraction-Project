@@ -56,7 +56,7 @@ What we do about each point:
 3. **Number of participants** — the proposal's "N = 24 for d = 0.5, α = .05, 80 % power" was **wrong**. A paired design needs **N = 34** (two-sided) or 27 (one-sided) for d_z = 0.5. With N = 24 the minimum detectable effect at 80 % power is **d_z ≈ 0.6**, and power for d_z = 0.5 is ≈ 0.65. Report this honestly (see docs/04-study-protocol.md §Sample size).
 
 ## Group 5
-Deniz Güran (2230765045) · Sezai Emre Konuk (2220765026) · Nihat Guliyev (2230765064)
+Deniz Güran · Sezai Emre Konuk · Nihat Guliyev (student numbers removed: no personal data in uploaded files)
 Title: *Deictic Gesture vs. Verbal Confirmation for Spatial Context Resolution in Multi-Turn HRI* (the group sheet still shows an older title, "Towards a more anthropomorphic interaction with robots in museum settings").
 
 ## Other useful Piazza items
