@@ -227,7 +227,7 @@ async function run() {
   screen = 'final'
   log('QUESTIONNAIRE_SUBMIT', { form: 'final', ...(await final(ui)) })
   screen = 'debrief'
-  await debrief(ui)
+  log('QUESTIONNAIRE_SUBMIT', { form: 'debrief', ...(await debrief(ui)) }) // re-consent after the WoZ disclosure
   log('SESSION_END')
   download('session')
   screen = 'done'

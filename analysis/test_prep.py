@@ -36,6 +36,15 @@ def test_qa():
     assert len(warn) == 5, warn
 
 
+def test_withdrawn():
+    ev = copy.deepcopy(sessions()[0])
+    assert not prep.withdrawn(ev)
+    debrief = {**ev[-1], 'event': 'QUESTIONNAIRE_SUBMIT', 'data': {'form': 'debrief', 'useData': 'No, please delete my data'}}
+    assert prep.withdrawn(ev + [debrief])
+    assert not prep.withdrawn(ev + [{**debrief, 'data': {'form': 'debrief', 'useData': 'Yes'}}])
+
+
 if __name__ == '__main__':
     test_qa()
+    test_withdrawn()
     print('prep.qa self-check OK')

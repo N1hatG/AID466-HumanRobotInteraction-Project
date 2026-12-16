@@ -8,7 +8,7 @@
 
 **Risks and benefits.** This is a minimal-risk study on a screen. There is no direct benefit to you other than seeing an HRI study from the inside. This is a course project; it has not been reviewed by an ethics committee.
 
-**Your rights.** Participation is voluntary. You may stop at any time without giving a reason. You may ask for your data to be deleted until **13 December 2026**. Some details of the study are explained only at the end, so that they don't influence your behaviour; you will get a full explanation then.
+**Your rights.** Participation is voluntary. You may stop at any time without giving a reason. You may ask for your data to be deleted until **27 December 2026**. Some details of the study are explained only at the end, so that they don't influence your behaviour; you will get a full explanation then.
 
 Contact: sezaikonuk@hacettepe.edu.tr
 

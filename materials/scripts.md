@@ -16,8 +16,8 @@
 4. "Now a short practice. When a yellow ring shows an object, point at it and ask the robot about it, for example: *What does this one do?* Then wait for the robot."
 5. Before **each** block, the same words for both robots (they repeat the on-screen card): "Same task with this robot. Before it explains, it will first show you which object it thinks you mean. If it asks you something, answer out loud, for example *yes* or *no, the other one*. If it has the wrong object, tell it." Never name or demonstrate how the robot will show it (no "it will ask" / "it will point").
 6. Questionnaires: "Please rate your impression of the robot you just talked to. There are no right answers."
-7. At the end, read `debrief.md`. Answer questions. Thank them.
-8. After the participant leaves: check that `P??_session.json` is in Downloads → move to `data/raw/`. If it is missing, use **Download all log backups** in the wizard panel.
+7. At the end, read `debrief.md`, including the re-consent question (they answer it on screen). Answer questions. Thank them.
+8. After the participant leaves: check that `P??_session.json` is in Downloads → move to `data/raw/`. If it is missing, use **Download all log backups** in the wizard panel. If they chose **"No, please delete my data"**: delete every `P??_*.json` and `*P??*_backup.json` of that PID from Downloads and `data/raw/` on both devices, note "withdrawn" on the session sheet, never reuse the PID (`prep.py` also refuses to copy it).
 
 ## Wizard (hidden, same person for every session if possible)
 | Key | When |

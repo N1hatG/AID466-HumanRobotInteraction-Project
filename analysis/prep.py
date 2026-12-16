@@ -50,6 +50,11 @@ def qa(ev):
     return summary, warn
 
 
+def withdrawn(ev):
+    """True if the participant asked at the debriefing (after the WoZ disclosure) to delete their data."""
+    return any(e['event'] == 'QUESTIONNAIRE_SUBMIT' and e['data'].get('form') == 'debrief' and e['data'].get('useData') != 'Yes' for e in ev)
+
+
 def main():
     ANON.mkdir(parents=True, exist_ok=True)
     best = {}
@@ -63,6 +68,10 @@ def main():
             best[key] = ev
     text, seqs = [], Counter()
     for (pid, is_bench), ev in sorted(best.items()):
+        if withdrawn(ev):
+            (ANON / f'{pid}_session.json').unlink(missing_ok=True)
+            print(f'WITHDRAWN {pid}: asked at the debriefing to delete the data → not copied; delete its raw files and backups')
+            continue
         for e in ev:
             for k in PRIVATE & e['data'].keys():
                 text.append({'pid': pid, 'field': k, 'text': e['data'].pop(k)})

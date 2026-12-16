@@ -102,7 +102,8 @@ export const debrief = (h: HTMLElement) =>
   <p><b>What you didn't know:</b> a researcher controlled parts of the robot's behaviour from another screen (a "Wizard-of-Oz" setup),
   because speech recognition is not reliable enough yet. On one trial per robot, the robot picked the <b>wrong object on purpose</b>,
   to see how people notice and fix errors. It was not your fault.</p>
-  <p>Your data is anonymous (ID only). If you want it removed, tell the researcher now or before 13 December.
+  <fieldset><legend>Given this, are you still happy for us to use your data?</legend>${radios('useData', ['Yes', 'No, please delete my data'])}</fieldset>
+  <p>Your data is anonymous (ID only). If you want it removed later, tell the researcher before 27 December 2026.
   Please don't tell other possible participants about the study details. Thank you!</p>`, 'Done')
 
 export const info = (h: HTMLElement, html: string, button = 'Start') => page(h, html, button)
