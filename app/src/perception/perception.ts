@@ -2,22 +2,27 @@
 // Calibration: the participant points at each of the 5 object slots; afterwards each frame is
 // classified as the slot with the nearest median calibration centroid (scaled by calibration spread).
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision'
-import { isIndexExtended, medianPoint, nearest, spread, vote, type P } from './fit.ts'
+import { accuracy, heldOutAcc, medianPoint, nearest, pose, recentVote, spread, type P, type Pose } from './fit.ts'
 
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
 /** MCP→TIP extrapolation factor; tune in the pilot with ?k=. */
 const K = +(new URLSearchParams(location.search).get('k') ?? 0.25)
+/** How many of middle/ring/pinky must be curled for a pointing pose; ?curl=0 = the old index-only check (P01 fix, 16 Dec). */
+const CURL = +(new URLSearchParams(location.search).get('curl') ?? 2)
 /** ?simcam=1: no webcam, the mouse position stands in for the fingertip. For testing the flow only; logged as delegate 'SIM'. */
 const SIM = new URLSearchParams(location.search).has('simcam')
 /** Vote share needed to accept the estimate; below it (or no hand) the wizard's target is used: WoZ fallback. */
 export const CONF_MIN = 0.6
+/** Vote window, and how far before QUERY_END it may end (the hand often drops before the question ends). */
+const WIN = 1000
+const LOOKBACK = 3000
 
 let feature: P | null = null // latest pointing feature, mirrored image coords 0..1
 let frameSeq = 0
 let centroids: P[] | null = null
 let scale: P = [1, 1]
-let picks: { t: number; i: number | null }[] = []
+let picks: { t: number; i: number | null; f: P | null; pose: Pose }[] = []
 let previewEl: HTMLElement | null = null
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
@@ -48,11 +53,11 @@ export const perception = {
 
   /** Start webcam + HandLandmarker. screenOf(i) places the debug cursor on slot i. Resolves false if unavailable. */
   async start(cursor?: HTMLElement, screenOf?: (i: number) => [number, number] | null) {
-    /** Classify the latest feature and keep 2 s of picks for the vote. */
-    const track = (now: number) => {
+    /** Classify the latest feature and keep LOOKBACK + WIN of picks for the vote and the diagnostics. */
+    const track = (now: number, ps: Pose) => {
       const i = nearest(centroids, feature, scale)
-      picks.push({ t: now, i })
-      picks = picks.filter(p => now - p.t < 2000)
+      picks.push({ t: now, i, f: feature, pose: ps })
+      picks = picks.filter(p => now - p.t < LOOKBACK + WIN)
       if (cursor) {
         const pt = i === null ? null : screenOf?.(i)
         cursor.style.display = pt ? 'block' : 'none'
@@ -63,7 +68,7 @@ export const perception = {
       let m: P | null = null
       addEventListener('pointermove', e => (m = [e.clientX / innerWidth, e.clientY / innerHeight]))
       document.documentElement.addEventListener('pointerleave', () => (m = null)) // mouse off the page = no hand
-      setInterval(() => ((feature = m), frameSeq++, track(performance.now())), 33) // ~30 fps like the webcam
+      setInterval(() => ((feature = m), frameSeq++, track(performance.now(), m ? 'pointing' : 'none')), 33) // ~30 fps like the webcam
       this.delegate = 'SIM'
       return (this.ok = true)
     }
@@ -103,8 +108,8 @@ export const perception = {
             const ts = Math.max(Math.floor(now), lastTs + 1)
             lastTs = ts
             const lm = hl.detectForVideo(video, ts).landmarks[0]
-            const pointing = !!lm && isIndexExtended(lm[0], lm[6], lm[8])
-            feature = pointing ? [1 - (lm[8].x + K * (lm[8].x - lm[5].x)), lm[8].y + K * (lm[8].y - lm[5].y)] : null
+            const ps = pose(lm, CURL)
+            feature = ps === 'pointing' ? [1 - (lm[8].x + K * (lm[8].x - lm[5].x)), lm[8].y + K * (lm[8].y - lm[5].y)] : null
             frameSeq++
             status.textContent = feature ? 'Pointing hand detected' : lm ? 'Extend index finger' : 'No hand in camera view'
             status.dataset.ok = feature ? '1' : '0'
@@ -113,7 +118,7 @@ export const perception = {
               dot.style.left = `${(1 - lm[8].x) * 100}%`
               dot.style.top = `${lm[8].y * 100}%`
             }
-            track(now)
+            track(now, ps)
           }
         } catch (e) {
           if (++errCount <= 3) console.warn('perception frame error', e)
@@ -131,13 +136,33 @@ export const perception = {
     }
   },
 
-  /** Majority vote over the last ms (docs/03: 1 s before QUERY_END). */
-  guess(ms = 1000) {
-    const now = performance.now()
-    return vote(picks.filter(p => now - p.t < ms).map(p => p.i))
+  /** Majority vote over the newest confident 1-s window ending within `lookback` ms; lookback 0 = the last 1 s (docs/03). */
+  guess(lookback = LOOKBACK) {
+    return recentVote(picks, performance.now(), WIN, lookback, CONF_MIN)
   },
 
-  /** Cue each of n slots; participant points at it for ~2 s. Returns training accuracy (share of frames classified right). */
+  /** Per-trial pointing diagnostics for the log (QUERY_END, BENCH). Slots are indices 0–4, left → right. */
+  diag(lookback = LOOKBACK) {
+    const now = performance.now()
+    const recent = picks.filter(p => now - p.t < LOOKBACK)
+    const g = this.guess(lookback), old = this.guess(0)
+    const fs = picks.filter(p => p.f && p.t > g.end - WIN && p.t <= g.end).map(p => p.f!)
+    const last = [...picks].reverse().find(p => p.f)
+    return {
+      pickHist3s: [0, 1, 2, 3, 4].map(i => recent.filter(p => p.i === i).length), // frames per slot, last 3 s
+      poses3s: Object.fromEntries((['none', 'hand', 'indexOnly', 'pointing'] as const).map(k => [k, recent.filter(p => p.pose === k).length])),
+      msSincePointing: last ? Math.round(now - last.t) : null,
+      voteEndMsAgo: Math.round(now - g.end), // 0 = window ends at QUERY_END (the old rule)
+      voteFeature: fs.length ? medianPoint(fs).map(x => +x.toFixed(3)) : null, // median pointing feature in the vote window
+      last1s: { guess: old.guess, conf: +old.conf.toFixed(2) }, // the pre-16-Dec rule, for comparison
+    }
+  },
+
+  /** Held-out accuracy of the last calibration (heldOutAcc), or null. */
+  calibHeldOut: null as number | null,
+  params: { k: K, curlMin: CURL, winMs: WIN, lookbackMs: LOOKBACK, confMin: CONF_MIN },
+
+  /** Cue each of n slots; participant points at it for ~2 s. Returns training accuracy (share of frames classified right); sets calibHeldOut. */
   async calibrate(
     n: number,
     cue: (i: number) => void,
@@ -148,6 +173,7 @@ export const perception = {
     centroids = null
     scale = [1, 1]
     picks = []
+    this.calibHeldOut = null
     const frames: P[][] = []
     for (let i = 0; i < n; i++) {
       cue(i)
@@ -173,7 +199,7 @@ export const perception = {
     if (frames.some(f => f.length < 3)) return null
     centroids = frames.map(medianPoint)
     scale = spread(frames, centroids)
-    const all = frames.flatMap((f, i) => f.map(p => nearest(centroids, p, scale) === i))
-    return all.filter(Boolean).length / all.length
+    this.calibHeldOut = heldOutAcc(frames)
+    return accuracy(frames, frames) // resubstitution: same frames as the centroids, so optimistic (see calibHeldOut)
   },
 }

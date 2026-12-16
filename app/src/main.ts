@@ -88,7 +88,7 @@ function queryEnd(d: Record<string, unknown>) {
     ? `Pointing: ${p.perceptionGuess} (${p.perceptionConf}) ✓`
     : `WoZ fallback → ${d.wizardTarget}  (pointing: ${p.perceptionGuess ?? 'no hand'}, ${p.perceptionConf})`
   hud.className = source
-  return { ...d, ...p, source }
+  return { ...d, ...p, source, perceptionDiag: perception.diag() }
 }
 const fx: Fx = {
   log: (ev, d = {}) => log(ev, ev === 'QUERY_END' ? queryEnd(d) : d),
@@ -210,7 +210,7 @@ async function run() {
     world.setObjects(null)
     perception.setPreview(overlay)
   }
-  log('CALIB_DONE', { calibAcc, skipped: !cam, delegate: perception.delegate })
+  log('CALIB_DONE', { calibAcc, calibAccHeldOut: perception.calibHeldOut, skipped: !cam, delegate: perception.delegate, perceptionParams: perception.params })
 
   if (BENCH) return bench()
 
@@ -245,8 +245,8 @@ async function bench() {
       ctx.trial++
       world.cue(i, T.CUE)
       await sleep(T.CUE)
-      const g = perception.guess()
-      log('BENCH', { target: world.names()[i], guess: g.guess === null ? null : world.names()[g.guess] ?? null, conf: +g.conf.toFixed(2) })
+      const g = perception.guess(0) // still pointing: the last 1 s, as before (a look-back could reach the previous target)
+      log('BENCH', { target: world.names()[i], guess: g.guess === null ? null : world.names()[g.guess] ?? null, conf: +g.conf.toFixed(2), perceptionDiag: perception.diag(0) })
       await sleep(400)
     }
   log('SESSION_END')

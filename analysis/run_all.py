@@ -44,6 +44,7 @@ def tables(sessions):
                 p.update({k: v for k, v in d.items() if k != 'form'})
             if e['event'] == 'CALIB_DONE':
                 p['calibAcc'] = d.get('calibAcc')
+                p['calibAccHeldOut'] = d.get('calibAccHeldOut')  # logged from 16 Dec; resubstitution calibAcc is optimistic
         persons.append(p)
         study = df[df.block > 0]
         for (b, t), g in study[study.trial > 0].groupby(['block', 'trial']):
@@ -142,7 +143,9 @@ def main(data, out):
         if col in P:
             md.append(f'- {col}: {P[P.pid.isin(keep)][col].value_counts().to_dict()}')
     if 'calibAcc' in P:
-        md.append(f"- Calibration training accuracy: median {pd.to_numeric(P.calibAcc, errors='coerce').median():.0%}")
+        ho = pd.to_numeric(P.calibAccHeldOut, errors='coerce').dropna()
+        md.append(f"- Calibration training accuracy: median {pd.to_numeric(P.calibAcc, errors='coerce').median():.0%}; "
+                  f"held-out (half/half split): " + (f"median {ho.median():.0%} (n = {len(ho)})" if len(ho) else 'not logged'))
     md.append(f"- Manipulation check correct: {B.manipOK.mean():.0%} of blocks")
     if n < 6:
         md += ['', f'> **Power note:** with N = {n}, the smallest possible exact two-sided Wilcoxon p is {2 / 2 ** max(n, 1):.4f}, '
