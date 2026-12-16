@@ -36,6 +36,16 @@ def test_qa():
     assert len(warn) == 5, warn
 
 
+def test_strip():
+    ev = copy.deepcopy(sessions()[0])
+    demo = next(e for e in ev if e['data'].get('form') == 'demographics')
+    demo['data']['gender'] = 'Other'
+    rows = prep.strip('P01', ev)
+    assert {'field', 'gender'} <= {r['field'] for r in rows}, rows
+    assert all('wall' not in e and not prep.PRIVATE & e['data'].keys() for e in ev)
+    assert all('t' in e for e in ev)
+
+
 def test_withdrawn():
     ev = copy.deepcopy(sessions()[0])
     assert not prep.withdrawn(ev)
@@ -47,4 +57,5 @@ def test_withdrawn():
 if __name__ == '__main__':
     test_qa()
     test_withdrawn()
+    test_strip()
     print('prep.qa self-check OK')

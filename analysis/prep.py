@@ -2,15 +2,15 @@
 
 python analysis/prep.py            # after each session day
 Prints completeness per participant, procedure QA warnings (qa(), lessons from P01 in docs/06) and the sequence
-balance so far. Free text (why/comments/field) and the browser user agent are moved to data/raw/open_text.csv
-(private) and removed from the public copy. Self-check of qa(): python analysis/test_prep.py
+balance so far. Free text (why/comments/field), the browser user agent and gender are moved to data/raw/open_text.csv
+(private) and removed from the public copy, as are wall-clock times (t stays). Self-check of qa(): python analysis/test_prep.py
 """
 import csv, json
 from collections import Counter
 from pathlib import Path
 
 RAW, ANON = Path('data/raw'), Path('data/anonymized')
-PRIVATE = {'why', 'comments', 'field', 'ua'}
+PRIVATE = {'why', 'comments', 'field', 'ua', 'gender'}  # report gender only in aggregate
 SETS = {'S1': ['gear', 'pulley', 'spring', 'lever', 'valve'], 'S2': ['battery', 'magnet', 'lens', 'bulb', 'compass']}  # = app config.ts
 SLOW_REPLY_MS, TOP_SLOT_MAX = 6000, 0.6
 
@@ -50,6 +50,15 @@ def qa(ev):
     return summary, warn
 
 
+def strip(pid, ev):
+    """Make ev public in place: drop wall-clock times (keep t) and move PRIVATE fields to rows for the private CSV."""
+    rows = []
+    for e in ev:
+        e.pop('wall', None)  # date + time + a small department sample can identify someone
+        rows += [{'pid': pid, 'field': k, 'text': e['data'].pop(k)} for k in sorted(PRIVATE & e['data'].keys())]
+    return rows
+
+
 def withdrawn(ev):
     """True if the participant asked at the debriefing (after the WoZ disclosure) to delete their data."""
     return any(e['event'] == 'QUESTIONNAIRE_SUBMIT' and e['data'].get('form') == 'debrief' and e['data'].get('useData') != 'Yes' for e in ev)
@@ -72,9 +81,7 @@ def main():
             (ANON / f'{pid}_session.json').unlink(missing_ok=True)
             print(f'WITHDRAWN {pid}: asked at the debriefing to delete the data → not copied; delete its raw files and backups')
             continue
-        for e in ev:
-            for k in PRIVATE & e['data'].keys():
-                text.append({'pid': pid, 'field': k, 'text': e['data'].pop(k)})
+        text += strip(pid, ev)
         (ANON / f"{pid}_{'bench' if is_bench else 'session'}.json").write_text(json.dumps(ev))
         if is_bench:
             print(f'{pid}: benchmark, {sum(e["event"] == "BENCH" for e in ev)} points')
