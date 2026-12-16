@@ -11,7 +11,7 @@
 
 ## Experimenter (reads aloud)
 1. "Thanks for coming. You'll talk to a robot on this screen about some objects on a table. Please read this consent sheet and sign if you agree." → signed sheet, write the PID on it.
-2. Type the PID, click **Begin**. Let the participant fill the consent + "about you" screens.
+2. Type the PID and the wizard ID (W1, W2, W3: one fixed code per team member, the code list is on the session sheet, no names in the app), click **Begin**. Let the participant fill the consent + "about you" screens.
 3. "Now we calibrate the camera. Point at the ball with the yellow ring with your index finger until the ring moves." (sit at the marked distance, pointing hand clearly visible in the top-right preview)
 4. "Now a short practice. When a yellow ring shows an object, point at it and ask the robot about it, for example: *What does this one do?* Then wait for the robot."
 5. Before **each** block, the same words for both robots (they repeat the on-screen card): "Same task with this robot. Before it explains, it will first show you which object it thinks you mean. If it asks you something, answer out loud, for example *yes* or *no, the other one*. If it has the wrong object, tell it." Never name or demonstrate how the robot will show it (no "it will ask" / "it will point").

@@ -163,11 +163,12 @@ async function runBlock(n: number, b: Block) {
 
 async function run() {
   screen = 'start'
-  const { pid } = await page(ui, `<h1>Experimenter setup</h1><p>Participant ID (P01…P99). Open <code>wizard.html</code> in a second window first.</p>
-    <input type="text" name="pid" pattern="P\\d{2}" required placeholder="P01">`, 'Begin')
+  const { pid, wizard } = await page(ui, `<h1>Experimenter setup</h1><p>Open <code>wizard.html</code> in a second window first.</p>
+    <fieldset><legend>Participant ID (P01…P99)</legend><input type="text" name="pid" pattern="P\\d{2}" required placeholder="P01"></fieldset>
+    <fieldset><legend>Wizard ID (W1…W9, from the session sheet)</legend><input type="text" name="wizard" pattern="W\\d" required placeholder="W1"></fieldset>`, 'Begin')
   const cfg = session(pid)
   Object.assign(ctx, { pid, seq: cfg.seq })
-  log('SESSION_START', { blocks: cfg.blocks, voice: voice?.name ?? null, mode: BENCH ? 'bench' : DEMO ? 'demo' : 'study', simcam: q.has('simcam'), ua: navigator.userAgent })
+  log('SESSION_START', { wizard, blocks: cfg.blocks, voice: voice?.name ?? null, mode: BENCH ? 'bench' : DEMO ? 'demo' : 'study', simcam: q.has('simcam'), ua: navigator.userAgent })
 
   const overlay = DEMO || BENCH || q.has('cursor')
   hud.hidden = !overlay
